@@ -123,7 +123,7 @@
 Summary: GCC version 10
 Name: %{?scl_prefix}gcc
 Version: %{gcc_version}
-Release: %{gcc_release}%{?dist}
+Release: %{gcc_release}.1%{?dist}
 # libgcc, libgfortran, libgomp, libstdc++ and crtstuff have
 # GCC Runtime Exception.
 License: GPLv3+ and GPLv3+ with exceptions and GPLv2+ with exceptions and LGPLv2+ and BSD
@@ -146,9 +146,8 @@ Source3: ftp://ftp.stack.nl/pub/users/dimitri/doxygen-%{doxygen_version}.src.tar
 Source4: nvptx-tools-%{nvptx_tools_gitrev}.tar.xz
 # The source for nvptx-newlib package was pulled from upstream's vcs.  Use the
 # following commands to generate the tarball:
-# git clone --depth 1 git://sourceware.org/git/newlib-cygwin.git newlib-cygwin-dir.tmp
-# git --git-dir=newlib-cygwin-dir.tmp/.git fetch --depth 1 origin %%{newlib_cygwin_gitrev}
-# git --git-dir=newlib-cygwin-dir.tmp/.git archive --prefix=newlib-cygwin-%%{newlib_cygwin_gitrev}/ %%{newlib_cygwin_gitrev} | xz -9e > newlib-cygwin-%%{newlib_cygwin_gitrev}.tar.xz
+# git clone git://sourceware.org/git/newlib-cygwin.git newlib-cygwin-dir.tmp
+# git --git-dir=newlib-cygwin-dir.tmp/.git archive --prefix=newlib-cygwin-%%{newlib_cygwin_gitrev}/ %%{newlib_cygwin_gitrev} ":(exclude)newlib/libc/sys/linux/include/rpc/*.[hx]" | xz -9e > newlib-cygwin-%%{newlib_cygwin_gitrev}.tar.xz
 # rm -rf newlib-cygwin-dir.tmp
 Source5: newlib-cygwin-%{newlib_cygwin_gitrev}.tar.xz
 %global isl_version 0.16.1
@@ -330,10 +329,6 @@ Patch3013: 0013-Add-the-SEQUENCE-attribute-by-default-if-it-s-not-pr.patch
 Patch3014: 0014-Fill-in-missing-array-dimensions-using-the-lower-bou.patch
 Patch3015: 0015-Allow-automatics-in-equivalence.patch
 Patch3016: 0016-Suppress-warning-with-Wno-overwrite-recursive.patch
-
-Patch4000: nvptx-tools-no-ptxas.patch
-Patch4001: nvptx-tools-build.patch
-Patch4002: nvptx-tools-glibc.patch
 
 %if 0%{?rhel} > 7
 %global nonsharedver 80
@@ -686,13 +681,6 @@ to NVidia PTX capable devices if available.
 %patch3015 -p1 -b .fortran15~
 %patch3016 -p1 -b .fortran16~
 %endif
-
-cd nvptx-tools-%{nvptx_tools_gitrev}
-# FIXME
-#%patch4000 -p1 -b .nvptx-tools-no-ptxas~
-#%patch4001 -p1 -b .nvptx-tools-build~
-#%patch4002 -p1 -b .nvptx-tools-glibc~
-cd ..
 
 echo 'Red Hat %{version}-%{gcc_release}' > gcc/DEV-PHASE
 
@@ -2609,6 +2597,10 @@ fi
  %endif
 
 %changelog
+* Mon Jun 15 2020 Marek Polacek <polacek@redhat.com> 10.1.1-1.1
+- correct instructions for creation of newlib tarball, filter out sun-rpc
+  licensed code that is never used during the package build
+
 * Wed May 20 2020 Marek Polacek <polacek@redhat.com> 10.1.1-1
 - update to GCC 10.1.0 release
 

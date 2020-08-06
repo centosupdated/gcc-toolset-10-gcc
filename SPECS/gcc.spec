@@ -2,13 +2,13 @@
 %{?scl:%global __strip %%{_scl_root}/usr/bin/strip}
 %{?scl:%global __objdump %%{_scl_root}/usr/bin/objdump}
 %{?scl:%scl_package gcc}
-%global DATE 20200507
-%global gitrev 563509ad4338c7193d06f4008e9df657990628a5
-%global gcc_version 10.1.1
+%global DATE 20200804
+%global gitrev 08d83635c2ab388f6139db6965e600b296ad85e6
+%global gcc_version 10.2.1
 %global gcc_major 10
 # Note, gcc_release must be integer, if you want to add suffixes to
 # %%{release}, append them after %%{gcc_release} on Release: line.
-%global gcc_release 1
+%global gcc_release 2
 %global nvptx_tools_gitrev 5f6f343a302d620b0868edab376c00b15741e39e
 %global newlib_cygwin_gitrev 50e2a63b04bdd018484605fbb954fd1bd5147fa0
 %global mpc_version 0.8.1
@@ -123,7 +123,7 @@
 Summary: GCC version 10
 Name: %{?scl_prefix}gcc
 Version: %{gcc_version}
-Release: %{gcc_release}.1%{?dist}
+Release: %{gcc_release}%{?dist}
 # libgcc, libgfortran, libgomp, libstdc++ and crtstuff have
 # GCC Runtime Exception.
 License: GPLv3+ and GPLv3+ with exceptions and GPLv2+ with exceptions and LGPLv2+ and BSD
@@ -236,7 +236,7 @@ Requires: glibc-devel >= 2.2.90-12
 Requires: glibc >= 2.3.90-35
 %endif
 BuildRequires: gmp-devel >= 4.1.2-8
-BuildRequires: mpfr-devel >= 2.2.1
+BuildRequires: mpfr-devel >= 3.1.0
 %if 0%{?rhel} >= 7
 BuildRequires: libmpc-devel >= 0.8.1
 %endif
@@ -308,10 +308,14 @@ Patch8: gcc10-foffload-default.patch
 Patch9: gcc10-Wno-format-security.patch
 Patch10: gcc10-rh1574936.patch
 Patch11: gcc10-d-shared-libphobos.patch
+Patch12: gcc10-pr94540.patch
+Patch13: gcc10-pr96383.patch
+Patch14: gcc10-pr96385.patch
 
 Patch1000: gcc10-libstdc++-compat.patch
 Patch1002: gcc10-isl-dl2.patch
 Patch1003: gcc10-libgfortran-compat.patch
+Patch1004: gcc10-libgfortran-compat-2.patch
 
 Patch3001: 0001-Default-widths-for-i-f-and-g-format-specifiers-in-fo.patch
 Patch3002: 0002-Allow-duplicate-declarations.patch
@@ -522,7 +526,7 @@ GNU Transactional Memory library.
 Summary: Support for compiling GCC plugins
 Requires: %{?scl_prefix}gcc%{!?scl:10} = %{version}-%{release}
 Requires: gmp-devel >= 4.1.2-8
-Requires: mpfr-devel >= 2.2.1
+Requires: mpfr-devel >= 3.1.0
 %if 0%{?rhel} >= 7
 Requires: libmpc-devel >= 0.8.1
 %endif
@@ -656,12 +660,16 @@ to NVidia PTX capable devices if available.
 %patch10 -p0 -b .rh1574936~
 %endif
 %patch11 -p0 -b .d-shared-libphobos~
+%patch12 -p0 -b .pr94540~
+%patch13 -p0 -b .pr96383~
+%patch14 -p0 -b .pr96385~
 
 %patch1000 -p0 -b .libstdc++-compat~
 %if %{build_isl}
 %patch1002 -p0 -b .isl-dl2~
 %endif
 %patch1003 -p0 -b .libgfortran-compat~
+%patch1004 -p0 -b .libgfortran-compat-2~
 
 %if 0
 %patch3001 -p1 -b .fortran01~
@@ -715,10 +723,11 @@ fi
 rm -f gcc/testsuite/go.test/test/chan/goroutines.go
 
 # These tests get stuck and don't timeout.
-%ifarch ppc64
+%ifarch ppc ppc64 ppc64le
 rm -f libgomp/testsuite/libgomp.c/target-32.c
 rm -f libgomp/testsuite/libgomp.c/target-33.c
 rm -f libgomp/testsuite/libgomp.c/target-34.c
+rm -rf libgomp/testsuite/libgomp.oacc*
 %endif
 
 %build
@@ -818,6 +827,7 @@ cd ../..
 CC=gcc
 CXX=g++
 OPT_FLAGS=`echo %{optflags}|sed -e 's/\(-Wp,\)\?-D_FORTIFY_SOURCE=[12]//g'`
+OPT_FLAGS=`echo $OPT_FLAGS|sed -e 's/-flto=auto//g;s/-flto//g;s/-ffat-lto-objects//g'`
 OPT_FLAGS=`echo $OPT_FLAGS|sed -e 's/-m64//g;s/-m32//g;s/-m31//g'`
 OPT_FLAGS=`echo $OPT_FLAGS|sed -e 's/-mfpmath=sse/-mfpmath=sse -msse2/g'`
 OPT_FLAGS=`echo $OPT_FLAGS|sed -e 's/ -pipe / /g'`
@@ -1802,6 +1812,11 @@ chmod 755 %{buildroot}%{_prefix}/bin/%{multilib_32_arch}-%{_vendor}-%{_target_os
 # ??? Fedora uses _arch
 echo gcc-%{version}-%{release}.%{arch} > $FULLPATH/rpmver
 
+# Add symlink to lto plugin in the binutils plugin directory.
+%{__mkdir_p} %{buildroot}%{_libdir}/bfd-plugins/
+ln -s ../../libexec/gcc/%{gcc_target_platform}/%{gcc_major}/liblto_plugin.so \
+  %{buildroot}%{_libdir}/bfd-plugins/
+
 %check
 cd obj-%{gcc_target_platform}
 
@@ -1823,7 +1838,11 @@ cp -a %{gcc_target_platform}/libstdc++-v3/src/.libs/libstdc++_nonshared%{nonshar
 %endif
 
 # run the tests.
+%ifnarch ppc ppc64 ppc64le
 make %{?_smp_mflags} -k check RUNTESTFLAGS="--target_board=unix/'{,-fstack-protector}'" || :
+%else
+make %{?_smp_mflags} -k check || :
+%endif
 ( LC_ALL=C ../contrib/test_summary -t || : ) 2>&1 | sed -n '/^cat.*EOF/,/^EOF/{/^cat.*EOF/d;/^EOF/d;/^LAST_UPDATED:/d;p;}' > testresults
 rm -rf gcc/testsuite.prev
 mv gcc/testsuite{,.prev}
@@ -1981,6 +2000,7 @@ fi
 %{_prefix}/libexec/gcc/%{gcc_target_platform}/%{gcc_major}/lto1
 %{_prefix}/libexec/gcc/%{gcc_target_platform}/%{gcc_major}/lto-wrapper
 %{_prefix}/libexec/gcc/%{gcc_target_platform}/%{gcc_major}/liblto_plugin.so*
+%{_libdir}/bfd-plugins/liblto_plugin.so
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/rpmver
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/include/stddef.h
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/include/stdarg.h
@@ -2597,6 +2617,28 @@ fi
  %endif
 
 %changelog
+* Tue Aug  4 2020 Marek Polacek <polacek@redhat.com> 10.2.1-2
+- update from Fedora gcc 10.2.1-2
+- emit debug info for C/C++ external function declarations used in the TU
+  (PR debug/96383)
+- discard SHN_UNDEF global symbols from LTO debuginfo (PR lto/96385)
+- strip also -flto=auto from optflags
+
+* Sun Aug  2 2020 Marek Polacek <polacek@redhat.com> 10.2.1-1.2
+- avoid stack overflow in std::vector (PR libstdc++/94540, #1859670)
+- adjust some libstdc++_nonshared.a symbols
+- apply gcc10-libgfortran-compat-2.patch
+
+* Fri Jul 31 2020 Marek Polacek <polacek@redhat.com> 10.2.1-1.1
+- hide various symbols in libstdc++_nonshared.a
+
+* Mon Jul 27 2020 Marek Polacek <polacek@redhat.com> 10.2.1-1
+- GCC 10.2 release
+- add symlink to liblto_plugin.so in /usr/lib/bfd-plugins
+- disable -flto in %%{optflags}, lto bootstrap will be enabled the GCC way
+  later
+- require MPFR Library version 3.1.0 (or later)
+
 * Mon Jun 15 2020 Marek Polacek <polacek@redhat.com> 10.1.1-1.1
 - correct instructions for creation of newlib tarball, filter out sun-rpc
   licensed code that is never used during the package build

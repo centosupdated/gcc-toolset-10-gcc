@@ -1,7 +1,7 @@
-From 96563a652406d3c8471d75e6527ba634fa013400 Mon Sep 17 00:00:00 2001
-From: Jim MacArthur <jim.macarthur@codethink.co.uk>
-Date: Mon, 5 Oct 2015 14:05:03 +0100
-Subject: [PATCH 08/16] Allow non-integer substring indexes
+From e61c233e6af3c392f5ac7d3f927b3fa8a55c6076 Mon Sep 17 00:00:00 2001
+From: Mark Eggleston <markeggleston@gcc.gnu.org>
+Date: Mon, 3 Feb 2020 09:11:38 +0000
+Subject: [PATCH 04/10] Allow non-integer substring indexes
 
 Use -fdec-non-integer-index compiler flag to enable. Also enabled by -fdec.
 ---
@@ -17,10 +17,10 @@ Use -fdec-non-integer-index compiler flag to enable. Also enabled by -fdec.
  create mode 100644 gcc/testsuite/gfortran.dg/dec_not_integer_substring_indexes_3.f
 
 diff --git a/gcc/fortran/lang.opt b/gcc/fortran/lang.opt
-index 3d8aaeaaf44..772cf5e81f1 100644
+index 5257da74b06..0fea012b7b6 100644
 --- a/gcc/fortran/lang.opt
 +++ b/gcc/fortran/lang.opt
-@@ -474,6 +474,10 @@ fdec-math
+@@ -485,6 +485,10 @@ fdec-math
  Fortran Var(flag_dec_math)
  Enable legacy math intrinsics for compatibility.
  
@@ -32,22 +32,22 @@ index 3d8aaeaaf44..772cf5e81f1 100644
  Fortran Var(flag_dec_structure)
  Enable support for DEC STRUCTURE/RECORD.
 diff --git a/gcc/fortran/options.c b/gcc/fortran/options.c
-index a8c2cf71c3b..e0ef03e6cc5 100644
+index 75181ca6442..8c79a0bd122 100644
 --- a/gcc/fortran/options.c
 +++ b/gcc/fortran/options.c
-@@ -79,6 +79,7 @@ set_dec_flags (int value)
-   SET_BITFLAG (flag_dec_char_conversions, value, value);
-   SET_BITFLAG (flag_dec_comparisons, value, value);
+@@ -78,6 +78,7 @@ set_dec_flags (int value)
    SET_BITFLAG (flag_dec_blank_format_item, value, value);
+   SET_BITFLAG (flag_dec_char_conversions, value, value);
+   SET_BITFLAG (flag_dec_duplicates, value, value);
 +  SET_BITFLAG (flag_dec_non_integer_index, value, value);
  }
  
  /* Finalize DEC flags.  */
 diff --git a/gcc/fortran/resolve.c b/gcc/fortran/resolve.c
-index c8b6333874b..04679d3a15d 100644
+index 6e70eaf8812..044eed22c76 100644
 --- a/gcc/fortran/resolve.c
 +++ b/gcc/fortran/resolve.c
-@@ -4992,6 +4992,16 @@ resolve_substring (gfc_ref *ref, bool *equal_length)
+@@ -5087,6 +5087,16 @@ resolve_substring (gfc_ref *ref, bool *equal_length)
        if (!gfc_resolve_expr (ref->u.ss.start))
  	return false;
  
@@ -64,7 +64,7 @@ index c8b6333874b..04679d3a15d 100644
        if (ref->u.ss.start->ts.type != BT_INTEGER)
  	{
  	  gfc_error ("Substring start index at %L must be of type INTEGER",
-@@ -5021,6 +5031,16 @@ resolve_substring (gfc_ref *ref, bool *equal_length)
+@@ -5116,6 +5126,16 @@ resolve_substring (gfc_ref *ref, bool *equal_length)
        if (!gfc_resolve_expr (ref->u.ss.end))
  	return false;
  

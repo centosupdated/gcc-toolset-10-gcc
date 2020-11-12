@@ -2,13 +2,13 @@
 %{?scl:%global __strip %%{_scl_root}/usr/bin/strip}
 %{?scl:%global __objdump %%{_scl_root}/usr/bin/objdump}
 %{?scl:%scl_package gcc}
-%global DATE 20200804
-%global gitrev 08d83635c2ab388f6139db6965e600b296ad85e6
+%global DATE 20201102
+%global gitrev 736fd853f0e75ad3f91bdc7156f6b4475a1b60c1
 %global gcc_version 10.2.1
 %global gcc_major 10
 # Note, gcc_release must be integer, if you want to add suffixes to
 # %%{release}, append them after %%{gcc_release} on Release: line.
-%global gcc_release 2
+%global gcc_release 7
 %global nvptx_tools_gitrev 5f6f343a302d620b0868edab376c00b15741e39e
 %global newlib_cygwin_gitrev 50e2a63b04bdd018484605fbb954fd1bd5147fa0
 %global mpc_version 0.8.1
@@ -123,7 +123,7 @@
 Summary: GCC version 10
 Name: %{?scl_prefix}gcc
 Version: %{gcc_version}
-Release: %{gcc_release}%{?dist}
+Release: %{gcc_release}.1%{?dist}
 # libgcc, libgfortran, libgomp, libstdc++ and crtstuff have
 # GCC Runtime Exception.
 License: GPLv3+ and GPLv3+ with exceptions and GPLv2+ with exceptions and LGPLv2+ and BSD
@@ -310,29 +310,22 @@ Patch10: gcc10-rh1574936.patch
 Patch11: gcc10-d-shared-libphobos.patch
 Patch12: gcc10-pr94540.patch
 Patch13: gcc10-pr96383.patch
-Patch14: gcc10-pr96385.patch
 
 Patch1000: gcc10-libstdc++-compat.patch
 Patch1002: gcc10-isl-dl2.patch
 Patch1003: gcc10-libgfortran-compat.patch
 Patch1004: gcc10-libgfortran-compat-2.patch
 
-Patch3001: 0001-Default-widths-for-i-f-and-g-format-specifiers-in-fo.patch
-Patch3002: 0002-Allow-duplicate-declarations.patch
-Patch3003: 0003-Convert-LOGICAL-to-INTEGER-for-arithmetic-ops-and-vi.patch
-Patch3004: 0004-Allow-CHARACTER-literals-in-assignments-and-data-sta.patch
-Patch3005: 0005-dec-comparisons.patch
-Patch3006: 0006-Allow-blank-format-items-in-format-strings.patch
-Patch3007: 0007-Allow-more-than-one-character-as-argument-to-ICHAR.patch
-Patch3008: 0008-Allow-non-integer-substring-indexes.patch
-Patch3009: 0009-Allow-old-style-initializers-in-derived-types.patch
-Patch3010: 0010-Allow-string-length-and-kind-to-be-specified-on-a-pe.patch
-Patch3011: 0011-Allow-non-logical-expressions-in-IF-statements.patch
-Patch3012: 0012-Support-type-promotion-in-calls-to-intrinsics.patch
-Patch3013: 0013-Add-the-SEQUENCE-attribute-by-default-if-it-s-not-pr.patch
-Patch3014: 0014-Fill-in-missing-array-dimensions-using-the-lower-bou.patch
-Patch3015: 0015-Allow-automatics-in-equivalence.patch
-Patch3016: 0016-Suppress-warning-with-Wno-overwrite-recursive.patch
+Patch3001: 0001-Allow-duplicate-declarations.patch
+Patch3002: 0002-Convert-LOGICAL-to-INTEGER-for-arithmetic-ops-and-vi.patch
+Patch3003: 0003-Allow-more-than-one-character-as-argument-to-ICHAR.patch
+Patch3004: 0004-Allow-non-integer-substring-indexes.patch
+Patch3005: 0005-Allow-old-style-initializers-in-derived-types.patch
+Patch3006: 0006-Allow-string-length-and-kind-to-be-specified-on-a-pe.patch
+Patch3007: 0007-Allow-non-logical-expressions-in-IF-statements.patch
+Patch3008: 0008-Support-type-promotion-in-calls-to-intrinsics.patch
+Patch3009: 0009-Add-the-SEQUENCE-attribute-by-default-if-it-s-not.patch
+Patch3010: 0010-Fill-in-missing-array-dimensions-using-the-lower-bou.patch
 
 %if 0%{?rhel} > 7
 %global nonsharedver 80
@@ -662,7 +655,6 @@ to NVidia PTX capable devices if available.
 %patch11 -p0 -b .d-shared-libphobos~
 %patch12 -p0 -b .pr94540~
 %patch13 -p0 -b .pr96383~
-%patch14 -p0 -b .pr96385~
 
 %patch1000 -p0 -b .libstdc++-compat~
 %if %{build_isl}
@@ -671,7 +663,6 @@ to NVidia PTX capable devices if available.
 %patch1003 -p0 -b .libgfortran-compat~
 %patch1004 -p0 -b .libgfortran-compat-2~
 
-%if 0
 %patch3001 -p1 -b .fortran01~
 %patch3002 -p1 -b .fortran02~
 %patch3003 -p1 -b .fortran03~
@@ -682,13 +673,6 @@ to NVidia PTX capable devices if available.
 %patch3008 -p1 -b .fortran08~
 %patch3009 -p1 -b .fortran09~
 %patch3010 -p1 -b .fortran10~
-%patch3011 -p1 -b .fortran11~
-%patch3012 -p1 -b .fortran12~
-%patch3013 -p1 -b .fortran13~
-%patch3014 -p1 -b .fortran14~
-%patch3015 -p1 -b .fortran15~
-%patch3016 -p1 -b .fortran16~
-%endif
 
 echo 'Red Hat %{version}-%{gcc_release}' > gcc/DEV-PHASE
 
@@ -2617,6 +2601,15 @@ fi
  %endif
 
 %changelog
+* Tue Nov 03 2020 Marek Polacek <polacek@redhat.com> 10.2.1-7.1
+- adjust some libstdc++_nonshared.a symbol
+
+* Tue Nov 03 2020 Marek Polacek <polacek@redhat.com> 10.2.1-7
+- update from Fedora gcc 10.2.1-7 (#1878887)
+
+* Mon Aug 17 2020 Marek Polacek <polacek@redhat.com> 10.2.1-2.1
+- re-apply Fortran patches
+
 * Tue Aug  4 2020 Marek Polacek <polacek@redhat.com> 10.2.1-2
 - update from Fedora gcc 10.2.1-2
 - emit debug info for C/C++ external function declarations used in the TU

@@ -1,7 +1,7 @@
-From 60b2e0b9ad2057f256591f56d5433e9ca54bf56f Mon Sep 17 00:00:00 2001
-From: Jim MacArthur <jim.macarthur@codethink.co.uk>
-Date: Fri, 26 Aug 2016 17:46:05 +0100
-Subject: [PATCH 14/16] Fill in missing array dimensions using the lower bound
+From 21fd7a71d28847103921036595e0dbeac125aa44 Mon Sep 17 00:00:00 2001
+From: Mark Eggleston <markeggleston@gcc.gnu.org>
+Date: Mon, 3 Feb 2020 10:56:36 +0000
+Subject: [PATCH 10/10] Fill in missing array dimensions using the lower bound
 
 Use -fdec-add-missing-indexes to enable feature. Also enabled by fdec.
 ---
@@ -17,7 +17,7 @@ Use -fdec-add-missing-indexes to enable feature. Also enabled by fdec.
  create mode 100644 gcc/testsuite/gfortran.dg/array_8.f90
 
 diff --git a/gcc/fortran/lang.opt b/gcc/fortran/lang.opt
-index ffd9ce6f270..dca3fd27aa3 100644
+index ca2c0e17350..eb58f00f1c0 100644
 --- a/gcc/fortran/lang.opt
 +++ b/gcc/fortran/lang.opt
 @@ -281,6 +281,10 @@ Wmissing-include-dirs
@@ -31,7 +31,7 @@ index ffd9ce6f270..dca3fd27aa3 100644
  Wuse-without-only
  Fortran Var(warn_use_without_only) Warning
  Warn about USE statements that have no ONLY qualifier.
-@@ -440,6 +444,10 @@ fdec
+@@ -456,6 +460,10 @@ fdec
  Fortran Var(flag_dec)
  Enable all DEC language extensions.
  
@@ -43,10 +43,10 @@ index ffd9ce6f270..dca3fd27aa3 100644
  Fortran Var(flag_dec_blank_format_item)
  Enable the use of blank format items in format strings.
 diff --git a/gcc/fortran/options.c b/gcc/fortran/options.c
-index b6fd327d057..f417f48f6a7 100644
+index 9f594c6b4a3..92dd74af21d 100644
 --- a/gcc/fortran/options.c
 +++ b/gcc/fortran/options.c
-@@ -85,6 +85,7 @@ set_dec_flags (int value)
+@@ -84,6 +84,7 @@ set_dec_flags (int value)
    SET_BITFLAG (flag_dec_non_logical_if, value, value);
    SET_BITFLAG (flag_dec_promotion, value, value);
    SET_BITFLAG (flag_dec_sequence, value, value);
@@ -55,10 +55,10 @@ index b6fd327d057..f417f48f6a7 100644
  
  /* Finalize DEC flags.  */
 diff --git a/gcc/fortran/resolve.c b/gcc/fortran/resolve.c
-index 08627866c9c..70093c952f6 100644
+index 10547704455..2818d220975 100644
 --- a/gcc/fortran/resolve.c
 +++ b/gcc/fortran/resolve.c
-@@ -4676,6 +4676,30 @@ compare_spec_to_ref (gfc_array_ref *ar)
+@@ -4771,6 +4771,30 @@ compare_spec_to_ref (gfc_array_ref *ar)
    if (ar->type == AR_FULL)
      return true;
  

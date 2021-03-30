@@ -1,7 +1,7 @@
-From 79bc3c8c15122dd929703f5ca7e468ffd46c3c3e Mon Sep 17 00:00:00 2001
-From: Francisco Redondo Marchena <francisco.marchena@codethink.co.uk>
-Date: Mon, 9 Apr 2018 15:10:02 +0100
-Subject: [PATCH 12/16] Support type promotion in calls to intrinsics
+From f68aa5f6a6d710f12005ca2ee34f27d6a8a68745 Mon Sep 17 00:00:00 2001
+From: Mark Eggleston <markeggleston@gcc.gnu.org>
+Date: Mon, 3 Feb 2020 09:38:24 +0000
+Subject: [PATCH 08/10] Support type promotion in calls to intrinsics
 
 Use -fdec-promotion or -fdec to enable this feature.
 
@@ -32,8 +32,8 @@ Re-worked by Mark Eggleston <mark.eggleston@codethink.com>
  .../dec_intrinsic_int_real_promotion_7.f           | 118 +++++++++
  gcc/testsuite/gfortran.dg/dec_kind_promotion-1.f   |  40 ++++
  gcc/testsuite/gfortran.dg/dec_kind_promotion-2.f   |  40 ++++
- gcc/testsuite/gfortran.dg/dec_kind_promotion-3.f   |  40 ++++
- 22 files changed, 1655 insertions(+), 91 deletions(-)
+ gcc/testsuite/gfortran.dg/dec_kind_promotion-3.f   |  39 +++
+ 22 files changed, 1654 insertions(+), 91 deletions(-)
  create mode 100644 gcc/testsuite/gfortran.dg/dec_intrinsic_int_real_array_const_promotion_1.f
  create mode 100644 gcc/testsuite/gfortran.dg/dec_intrinsic_int_real_array_const_promotion_2.f
  create mode 100644 gcc/testsuite/gfortran.dg/dec_intrinsic_int_real_array_const_promotion_3.f
@@ -52,10 +52,10 @@ Re-worked by Mark Eggleston <mark.eggleston@codethink.com>
  create mode 100644 gcc/testsuite/gfortran.dg/dec_kind_promotion-3.f
 
 diff --git a/gcc/fortran/check.c b/gcc/fortran/check.c
-index 0ba4d0a031f..89416ba368d 100644
+index 4c0b83e8e6f..d428068674f 100644
 --- a/gcc/fortran/check.c
 +++ b/gcc/fortran/check.c
-@@ -947,12 +947,40 @@ gfc_check_allocated (gfc_expr *array)
+@@ -1393,12 +1393,40 @@ gfc_check_allocated (gfc_expr *array)
  }
  
  
@@ -96,7 +96,7 @@ index 0ba4d0a031f..89416ba368d 100644
    if (!int_or_real_check (a, 0))
      return false;
  
-@@ -3126,6 +3154,41 @@ check_rest (bt type, int kind, gfc_actual_arglist *arglist)
+@@ -3716,6 +3744,41 @@ check_rest (bt type, int kind, gfc_actual_arglist *arglist)
  }
  
  
@@ -138,7 +138,7 @@ index 0ba4d0a031f..89416ba368d 100644
  bool
  gfc_check_min_max (gfc_actual_arglist *arg)
  {
-@@ -3150,7 +3213,10 @@ gfc_check_min_max (gfc_actual_arglist *arg)
+@@ -3740,7 +3803,10 @@ gfc_check_min_max (gfc_actual_arglist *arg)
        return false;
      }
  
@@ -150,7 +150,7 @@ index 0ba4d0a031f..89416ba368d 100644
  }
  
  
-@@ -4488,6 +4554,9 @@ gfc_check_shift (gfc_expr *i, gfc_expr *shift)
+@@ -5112,6 +5178,9 @@ gfc_check_shift (gfc_expr *i, gfc_expr *shift)
  bool
  gfc_check_sign (gfc_expr *a, gfc_expr *b)
  {
@@ -161,10 +161,10 @@ index 0ba4d0a031f..89416ba368d 100644
      return false;
  
 diff --git a/gcc/fortran/intrinsic.c b/gcc/fortran/intrinsic.c
-index 6d47ae3105f..a4b23bc244a 100644
+index 30f9f14572b..1591f9dfc2f 100644
 --- a/gcc/fortran/intrinsic.c
 +++ b/gcc/fortran/intrinsic.c
-@@ -4329,6 +4329,11 @@ check_arglist (gfc_actual_arglist **ap, gfc_intrinsic_sym *sym,
+@@ -4430,6 +4430,11 @@ check_arglist (gfc_actual_arglist **ap, gfc_intrinsic_sym *sym,
        if (ts.kind == 0)
  	ts.kind = actual->expr->ts.kind;
  
@@ -177,10 +177,10 @@ index 6d47ae3105f..a4b23bc244a 100644
  	{
  	  if (error_flag)
 diff --git a/gcc/fortran/iresolve.c b/gcc/fortran/iresolve.c
-index 53338dda0a7..92d50c3deb9 100644
+index 73769615c20..df8a2fd4119 100644
 --- a/gcc/fortran/iresolve.c
 +++ b/gcc/fortran/iresolve.c
-@@ -893,19 +893,22 @@ gfc_resolve_dble (gfc_expr *f, gfc_expr *a)
+@@ -817,19 +817,22 @@ gfc_resolve_dble (gfc_expr *f, gfc_expr *a)
  void
  gfc_resolve_dim (gfc_expr *f, gfc_expr *a, gfc_expr *p)
  {
@@ -212,7 +212,7 @@ index 53338dda0a7..92d50c3deb9 100644
  
    f->value.function.name
      = gfc_get_string ("__dim_%c%d", gfc_type_letter (f->ts.type), f->ts.kind);
-@@ -1669,14 +1672,17 @@ gfc_resolve_minmax (const char *name, gfc_expr *f, gfc_actual_arglist *args)
+@@ -1610,14 +1613,17 @@ gfc_resolve_minmax (const char *name, gfc_expr *f, gfc_actual_arglist *args)
    /* Find the largest type kind.  */
    for (a = args->next; a; a = a->next)
      {
@@ -232,7 +232,7 @@ index 53338dda0a7..92d50c3deb9 100644
  	gfc_convert_type (a->expr, &f->ts, 2);
      }
  
-@@ -2169,19 +2175,22 @@ gfc_resolve_minval (gfc_expr *f, gfc_expr *array, gfc_expr *dim,
+@@ -2110,19 +2116,22 @@ gfc_resolve_minval (gfc_expr *f, gfc_expr *array, gfc_expr *dim,
  void
  gfc_resolve_mod (gfc_expr *f, gfc_expr *a, gfc_expr *p)
  {
@@ -264,7 +264,7 @@ index 53338dda0a7..92d50c3deb9 100644
  
    f->value.function.name
      = gfc_get_string ("__mod_%c%d", gfc_type_letter (f->ts.type), f->ts.kind);
-@@ -2191,19 +2200,22 @@ gfc_resolve_mod (gfc_expr *f, gfc_expr *a, gfc_expr *p)
+@@ -2132,19 +2141,22 @@ gfc_resolve_mod (gfc_expr *f, gfc_expr *a, gfc_expr *p)
  void
  gfc_resolve_modulo (gfc_expr *f, gfc_expr *a, gfc_expr *p)
  {
@@ -296,7 +296,7 @@ index 53338dda0a7..92d50c3deb9 100644
  
    f->value.function.name
      = gfc_get_string ("__modulo_%c%d", gfc_type_letter (f->ts.type),
-@@ -2578,9 +2590,26 @@ gfc_resolve_shift (gfc_expr *f, gfc_expr *i, gfc_expr *shift ATTRIBUTE_UNUSED)
+@@ -2519,9 +2531,26 @@ gfc_resolve_shift (gfc_expr *f, gfc_expr *i, gfc_expr *shift ATTRIBUTE_UNUSED)
  
  
  void
@@ -326,10 +326,10 @@ index 53338dda0a7..92d50c3deb9 100644
      = gfc_get_string ("__sign_%c%d", gfc_type_letter (a->ts.type), a->ts.kind);
  }
 diff --git a/gcc/fortran/lang.opt b/gcc/fortran/lang.opt
-index fa2851ae837..2a8f5f661a8 100644
+index 0a6b4263e22..aceef2aa180 100644
 --- a/gcc/fortran/lang.opt
 +++ b/gcc/fortran/lang.opt
-@@ -490,6 +490,10 @@ fdec-old-init
+@@ -501,6 +501,10 @@ fdec-old-init
  Fortran Var(flag_dec_old_init)
  Enable support for old style initializers in derived types.
  
@@ -341,10 +341,10 @@ index fa2851ae837..2a8f5f661a8 100644
  Fortran Var(flag_dec_structure)
  Enable support for DEC STRUCTURE/RECORD.
 diff --git a/gcc/fortran/options.c b/gcc/fortran/options.c
-index 7b04a681f7b..7a2583a2076 100644
+index 86b28cfe3e6..82e5c9edf4b 100644
 --- a/gcc/fortran/options.c
 +++ b/gcc/fortran/options.c
-@@ -83,6 +83,7 @@ set_dec_flags (int value)
+@@ -82,6 +82,7 @@ set_dec_flags (int value)
    SET_BITFLAG (flag_dec_old_init, value, value);
    SET_BITFLAG (flag_dec_override_kind, value, value);
    SET_BITFLAG (flag_dec_non_logical_if, value, value);
@@ -353,10 +353,10 @@ index 7b04a681f7b..7a2583a2076 100644
  
  /* Finalize DEC flags.  */
 diff --git a/gcc/fortran/simplify.c b/gcc/fortran/simplify.c
-index 7aff256c6b3..cb5f93e293d 100644
+index 248fe05ee48..cebc811b233 100644
 --- a/gcc/fortran/simplify.c
 +++ b/gcc/fortran/simplify.c
-@@ -2256,39 +2256,79 @@ gfc_simplify_digits (gfc_expr *x)
+@@ -2301,39 +2301,79 @@ gfc_simplify_digits (gfc_expr *x)
  }
  
  
@@ -457,7 +457,7 @@ index 7aff256c6b3..cb5f93e293d 100644
      }
  
    return range_check (result, "DIM");
-@@ -4886,13 +4926,87 @@ min_max_choose (gfc_expr *arg, gfc_expr *extremum, int sign, bool back_val)
+@@ -4921,13 +4961,87 @@ min_max_choose (gfc_expr *arg, gfc_expr *extremum, int sign, bool back_val)
  {
    int ret;
  
@@ -546,7 +546,7 @@ index 7aff256c6b3..cb5f93e293d 100644
  	break;
  
        case BT_REAL:
-@@ -5841,7 +5955,9 @@ gfc_simplify_mod (gfc_expr *a, gfc_expr *p)
+@@ -5876,7 +5990,9 @@ gfc_simplify_mod (gfc_expr *a, gfc_expr *p)
    gfc_expr *result;
    int kind;
  
@@ -557,7 +557,7 @@ index 7aff256c6b3..cb5f93e293d 100644
    if (p->expr_type != EXPR_CONSTANT)
      return NULL;
  
-@@ -5852,18 +5968,18 @@ gfc_simplify_mod (gfc_expr *a, gfc_expr *p)
+@@ -5887,18 +6003,18 @@ gfc_simplify_mod (gfc_expr *a, gfc_expr *p)
  	if (mpz_cmp_ui (p->value.integer, 0) == 0)
  	  {
  	    gfc_error ("Argument %qs of MOD at %L shall not be zero",
@@ -581,7 +581,7 @@ index 7aff256c6b3..cb5f93e293d 100644
        default:
  	gfc_internal_error ("gfc_simplify_mod(): Bad arguments");
      }
-@@ -5871,16 +5987,24 @@ gfc_simplify_mod (gfc_expr *a, gfc_expr *p)
+@@ -5906,16 +6022,24 @@ gfc_simplify_mod (gfc_expr *a, gfc_expr *p)
    if (a->expr_type != EXPR_CONSTANT)
      return NULL;
  
@@ -612,7 +612,7 @@ index 7aff256c6b3..cb5f93e293d 100644
      }
  
    return range_check (result, "MOD");
-@@ -5893,7 +6017,9 @@ gfc_simplify_modulo (gfc_expr *a, gfc_expr *p)
+@@ -5928,7 +6052,9 @@ gfc_simplify_modulo (gfc_expr *a, gfc_expr *p)
    gfc_expr *result;
    int kind;
  
@@ -623,7 +623,7 @@ index 7aff256c6b3..cb5f93e293d 100644
    if (p->expr_type != EXPR_CONSTANT)
      return NULL;
  
-@@ -5904,44 +6030,52 @@ gfc_simplify_modulo (gfc_expr *a, gfc_expr *p)
+@@ -5939,44 +6065,52 @@ gfc_simplify_modulo (gfc_expr *a, gfc_expr *p)
  	if (mpz_cmp_ui (p->value.integer, 0) == 0)
  	  {
  	    gfc_error ("Argument %qs of MODULO at %L shall not be zero",
@@ -695,7 +695,7 @@ index 7aff256c6b3..cb5f93e293d 100644
      }
  
    return range_check (result, "MODULO");
-@@ -7442,27 +7576,41 @@ gfc_expr *
+@@ -7532,27 +7666,41 @@ gfc_expr *
  gfc_simplify_sign (gfc_expr *x, gfc_expr *y)
  {
    gfc_expr *result;
@@ -2102,10 +2102,10 @@ index 00000000000..7b1697ca665
 +      end program
 diff --git a/gcc/testsuite/gfortran.dg/dec_kind_promotion-3.f b/gcc/testsuite/gfortran.dg/dec_kind_promotion-3.f
 new file mode 100644
-index 00000000000..b9d550a5a48
+index 00000000000..db8dff6c55d
 --- /dev/null
 +++ b/gcc/testsuite/gfortran.dg/dec_kind_promotion-3.f
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,39 @@
 +!{ dg-do compile }
 +!{ dg-options "-fdec -fno-dec-promotion" }
 +!
@@ -2115,12 +2115,11 @@ index 00000000000..b9d550a5a48
 +! Contributed by Mark Eggleston <mark.eggleston@codethink.com>
 +!
 +      program test_small_type_promtion
-+        implicit none
 +        integer(1) :: a = 1
 +        integer :: i
 +        if (iiabs(-9_1).ne.9) stop 1
-+        if (iabs(-9_1).ne.9) stop 2 ! { dg-error "Type of argument" }
-+        if (iabs(-9_2).ne.9) stop 3 ! { dg-error "Type of argument" }
++        if (iabs(-9_1).ne.9) stop 2 ! { dg-error "type mismatch in argument" }
++        if (iabs(-9_2).ne.9) stop 3 ! { dg-error "type mismatch in argument" }
 +        if (jiabs(-9_1).ne.9) stop 4
 +        if (jiabs(-9_2).ne.9) stop 5
 +        if (iishft(1_1, 2).ne.4) stop 6
@@ -2141,10 +2140,10 @@ index 00000000000..b9d550a5a48
 +        if (knot(5_1).ne.-6) stop 21
 +        if (knot(5_2).ne.-6) stop 22
 +        if (knot(5_4).ne.-6) stop 23
-+        if (isign(-77_1, 1).ne.77) stop 24 ! { dg-error "Type of argument" }
-+        if (isign(-77_1, -1).ne.-77) stop 25 ! { dg-error "Type of argument" }
-+        if (isign(-77_2, 1).ne.77) stop 26 ! { dg-error "Type of argument" }
-+        if (isign(-77_2, -1).ne.-77) stop 27 ! { dg-error "Type of argument" }
++        if (isign(-77_1, 1).ne.77) stop 24 ! { dg-error "type mismatch in argument" }
++        if (isign(-77_1, -1).ne.-77) stop 25 ! { dg-error "type mismatch in argument" }
++        if (isign(-77_2, 1).ne.77) stop 26 ! { dg-error "type mismatch in argument" }
++        if (isign(-77_2, -1).ne.-77) stop 27 ! { dg-error "type mismatch in argument" }
 +      end program
 -- 
 2.11.0

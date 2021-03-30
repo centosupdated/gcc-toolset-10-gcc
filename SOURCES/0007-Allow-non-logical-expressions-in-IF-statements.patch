@@ -1,7 +1,7 @@
-From f6197d0e59059a172f68a697e25cd585ad158937 Mon Sep 17 00:00:00 2001
-From: Jim MacArthur <jim.macarthur@codethink.co.uk>
-Date: Wed, 11 Nov 2015 15:37:00 +0000
-Subject: [PATCH 11/16] Allow non-logical expressions in IF statements
+From a47308b5badceb8038fcf5edd2b93f33f2d7997e Mon Sep 17 00:00:00 2001
+From: Mark Eggleston <markeggleston@gcc.gnu.org>
+Date: Mon, 3 Feb 2020 09:31:05 +0000
+Subject: [PATCH 07/10] Allow non-logical expressions in IF statements
 
 Use -fdec-non-logical-if to enable feature. Also enabled using -fdec.
 ---
@@ -23,10 +23,10 @@ Use -fdec-non-logical-if to enable feature. Also enabled using -fdec.
  create mode 100644 gcc/testsuite/gfortran.dg/dec_logical_expressions_if_statements_blocks_6.f
 
 diff --git a/gcc/fortran/lang.opt b/gcc/fortran/lang.opt
-index 38d31e620bf..fa2851ae837 100644
+index b378f467e2f..0a6b4263e22 100644
 --- a/gcc/fortran/lang.opt
 +++ b/gcc/fortran/lang.opt
-@@ -482,6 +482,10 @@ fdec-override-kind
+@@ -493,6 +493,10 @@ fdec-override-kind
  Fortran Var(flag_dec_override_kind)
  Enable support for per variable kind specification.
  
@@ -38,10 +38,10 @@ index 38d31e620bf..fa2851ae837 100644
  Fortran Var(flag_dec_old_init)
  Enable support for old style initializers in derived types.
 diff --git a/gcc/fortran/options.c b/gcc/fortran/options.c
-index 720fd25b570..7b04a681f7b 100644
+index fac23e83d70..86b28cfe3e6 100644
 --- a/gcc/fortran/options.c
 +++ b/gcc/fortran/options.c
-@@ -82,6 +82,7 @@ set_dec_flags (int value)
+@@ -81,6 +81,7 @@ set_dec_flags (int value)
    SET_BITFLAG (flag_dec_non_integer_index, value, value);
    SET_BITFLAG (flag_dec_old_init, value, value);
    SET_BITFLAG (flag_dec_override_kind, value, value);
@@ -50,10 +50,10 @@ index 720fd25b570..7b04a681f7b 100644
  
  /* Finalize DEC flags.  */
 diff --git a/gcc/fortran/resolve.c b/gcc/fortran/resolve.c
-index 04679d3a15d..a90f7f849b5 100644
+index 044eed22c76..e4bb0e79c80 100644
 --- a/gcc/fortran/resolve.c
 +++ b/gcc/fortran/resolve.c
-@@ -10398,10 +10398,31 @@ gfc_resolve_blocks (gfc_code *b, gfc_namespace *ns)
+@@ -10721,10 +10721,31 @@ gfc_resolve_blocks (gfc_code *b, gfc_namespace *ns)
        switch (b->op)
  	{
  	case EXEC_IF:
@@ -89,7 +89,7 @@ index 04679d3a15d..a90f7f849b5 100644
  	  break;
  
  	case EXEC_WHERE:
-@@ -11690,11 +11711,32 @@ start:
+@@ -12019,11 +12040,32 @@ start:
  	  break;
  
  	case EXEC_IF:

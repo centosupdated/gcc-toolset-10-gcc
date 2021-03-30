@@ -2,13 +2,13 @@
 %{?scl:%global __strip %%{_scl_root}/usr/bin/strip}
 %{?scl:%global __objdump %%{_scl_root}/usr/bin/objdump}
 %{?scl:%scl_package gcc}
-%global DATE 20200507
-%global gitrev 563509ad4338c7193d06f4008e9df657990628a5
-%global gcc_version 10.1.1
+%global DATE 20201112
+%global gitrev 86495efb7a403b1ee3419fb3b3b1aaf26345ada5
+%global gcc_version 10.2.1
 %global gcc_major 10
 # Note, gcc_release must be integer, if you want to add suffixes to
 # %%{release}, append them after %%{gcc_release} on Release: line.
-%global gcc_release 1
+%global gcc_release 8
 %global nvptx_tools_gitrev 5f6f343a302d620b0868edab376c00b15741e39e
 %global newlib_cygwin_gitrev 50e2a63b04bdd018484605fbb954fd1bd5147fa0
 %global mpc_version 0.8.1
@@ -184,7 +184,7 @@ BuildRequires: texinfo, texinfo-tex, /usr/bin/pod2man
 #BuildRequires: systemtap-sdt-devel >= 1.3
 #BuildRequires: gmp-devel >= 4.1.2-8, mpfr-devel >= 2.2.1, libmpc-devel >= 0.8.1
 #BuildRequires: python3-devel, /usr/bin/python
-BuildRequires: gcc, gcc-c++
+BuildRequires: gcc, gcc-c++, make
 # For VTA guality testing
 BuildRequires: gdb
 # Make sure pthread.h doesn't contain __thread tokens
@@ -236,7 +236,7 @@ Requires: glibc-devel >= 2.2.90-12
 Requires: glibc >= 2.3.90-35
 %endif
 BuildRequires: gmp-devel >= 4.1.2-8
-BuildRequires: mpfr-devel >= 2.2.1
+BuildRequires: mpfr-devel >= 3.1.0
 %if 0%{?rhel} >= 7
 BuildRequires: libmpc-devel >= 0.8.1
 %endif
@@ -250,6 +250,8 @@ BuildRequires: dblatex, texlive-collection-latex, docbook5-style-xsl
 %endif
 Requires: libgcc >= 4.1.2-43
 Requires: libgomp >= 4.4.4-13
+# lto-wrapper invokes make
+Requires: make
 %{?scl:Requires:%scl_runtime}
 AutoReq: true
 Provides: bundled(libiberty)
@@ -308,27 +310,26 @@ Patch8: gcc10-foffload-default.patch
 Patch9: gcc10-Wno-format-security.patch
 Patch10: gcc10-rh1574936.patch
 Patch11: gcc10-d-shared-libphobos.patch
+Patch12: gcc10-pr94540.patch
+Patch13: gcc10-pr96383.patch
+Patch14: gcc10-pr97060.patch
+Patch15: gcc10-pr97524.patch
 
 Patch1000: gcc10-libstdc++-compat.patch
 Patch1002: gcc10-isl-dl2.patch
 Patch1003: gcc10-libgfortran-compat.patch
+Patch1004: gcc10-libgfortran-compat-2.patch
 
-Patch3001: 0001-Default-widths-for-i-f-and-g-format-specifiers-in-fo.patch
-Patch3002: 0002-Allow-duplicate-declarations.patch
-Patch3003: 0003-Convert-LOGICAL-to-INTEGER-for-arithmetic-ops-and-vi.patch
-Patch3004: 0004-Allow-CHARACTER-literals-in-assignments-and-data-sta.patch
-Patch3005: 0005-dec-comparisons.patch
-Patch3006: 0006-Allow-blank-format-items-in-format-strings.patch
-Patch3007: 0007-Allow-more-than-one-character-as-argument-to-ICHAR.patch
-Patch3008: 0008-Allow-non-integer-substring-indexes.patch
-Patch3009: 0009-Allow-old-style-initializers-in-derived-types.patch
-Patch3010: 0010-Allow-string-length-and-kind-to-be-specified-on-a-pe.patch
-Patch3011: 0011-Allow-non-logical-expressions-in-IF-statements.patch
-Patch3012: 0012-Support-type-promotion-in-calls-to-intrinsics.patch
-Patch3013: 0013-Add-the-SEQUENCE-attribute-by-default-if-it-s-not-pr.patch
-Patch3014: 0014-Fill-in-missing-array-dimensions-using-the-lower-bou.patch
-Patch3015: 0015-Allow-automatics-in-equivalence.patch
-Patch3016: 0016-Suppress-warning-with-Wno-overwrite-recursive.patch
+Patch3001: 0001-Allow-duplicate-declarations.patch
+Patch3002: 0002-Convert-LOGICAL-to-INTEGER-for-arithmetic-ops-and-vi.patch
+Patch3003: 0003-Allow-more-than-one-character-as-argument-to-ICHAR.patch
+Patch3004: 0004-Allow-non-integer-substring-indexes.patch
+Patch3005: 0005-Allow-old-style-initializers-in-derived-types.patch
+Patch3006: 0006-Allow-string-length-and-kind-to-be-specified-on-a-pe.patch
+Patch3007: 0007-Allow-non-logical-expressions-in-IF-statements.patch
+Patch3008: 0008-Support-type-promotion-in-calls-to-intrinsics.patch
+Patch3009: 0009-Add-the-SEQUENCE-attribute-by-default-if-it-s-not.patch
+Patch3010: 0010-Fill-in-missing-array-dimensions-using-the-lower-bou.patch
 
 %if 0%{?rhel} > 7
 %global nonsharedver 80
@@ -522,7 +523,7 @@ GNU Transactional Memory library.
 Summary: Support for compiling GCC plugins
 Requires: %{?scl_prefix}gcc%{!?scl:10} = %{version}-%{release}
 Requires: gmp-devel >= 4.1.2-8
-Requires: mpfr-devel >= 2.2.1
+Requires: mpfr-devel >= 3.1.0
 %if 0%{?rhel} >= 7
 Requires: libmpc-devel >= 0.8.1
 %endif
@@ -656,14 +657,18 @@ to NVidia PTX capable devices if available.
 %patch10 -p0 -b .rh1574936~
 %endif
 %patch11 -p0 -b .d-shared-libphobos~
+%patch12 -p0 -b .pr94540~
+%patch13 -p0 -b .pr96383~
+%patch14 -p0 -b .pr97060~
+%patch15 -p0 -b .pr97524~
 
 %patch1000 -p0 -b .libstdc++-compat~
 %if %{build_isl}
 %patch1002 -p0 -b .isl-dl2~
 %endif
 %patch1003 -p0 -b .libgfortran-compat~
+%patch1004 -p0 -b .libgfortran-compat-2~
 
-%if 0
 %patch3001 -p1 -b .fortran01~
 %patch3002 -p1 -b .fortran02~
 %patch3003 -p1 -b .fortran03~
@@ -674,13 +679,6 @@ to NVidia PTX capable devices if available.
 %patch3008 -p1 -b .fortran08~
 %patch3009 -p1 -b .fortran09~
 %patch3010 -p1 -b .fortran10~
-%patch3011 -p1 -b .fortran11~
-%patch3012 -p1 -b .fortran12~
-%patch3013 -p1 -b .fortran13~
-%patch3014 -p1 -b .fortran14~
-%patch3015 -p1 -b .fortran15~
-%patch3016 -p1 -b .fortran16~
-%endif
 
 echo 'Red Hat %{version}-%{gcc_release}' > gcc/DEV-PHASE
 
@@ -715,10 +713,11 @@ fi
 rm -f gcc/testsuite/go.test/test/chan/goroutines.go
 
 # These tests get stuck and don't timeout.
-%ifarch ppc64
+%ifarch ppc ppc64 ppc64le
 rm -f libgomp/testsuite/libgomp.c/target-32.c
 rm -f libgomp/testsuite/libgomp.c/target-33.c
 rm -f libgomp/testsuite/libgomp.c/target-34.c
+rm -rf libgomp/testsuite/libgomp.oacc*
 %endif
 
 %build
@@ -818,6 +817,7 @@ cd ../..
 CC=gcc
 CXX=g++
 OPT_FLAGS=`echo %{optflags}|sed -e 's/\(-Wp,\)\?-D_FORTIFY_SOURCE=[12]//g'`
+OPT_FLAGS=`echo $OPT_FLAGS|sed -e 's/-flto=auto//g;s/-flto//g;s/-ffat-lto-objects//g'`
 OPT_FLAGS=`echo $OPT_FLAGS|sed -e 's/-m64//g;s/-m32//g;s/-m31//g'`
 OPT_FLAGS=`echo $OPT_FLAGS|sed -e 's/-mfpmath=sse/-mfpmath=sse -msse2/g'`
 OPT_FLAGS=`echo $OPT_FLAGS|sed -e 's/ -pipe / /g'`
@@ -1802,6 +1802,11 @@ chmod 755 %{buildroot}%{_prefix}/bin/%{multilib_32_arch}-%{_vendor}-%{_target_os
 # ??? Fedora uses _arch
 echo gcc-%{version}-%{release}.%{arch} > $FULLPATH/rpmver
 
+# Add symlink to lto plugin in the binutils plugin directory.
+%{__mkdir_p} %{buildroot}%{_libdir}/bfd-plugins/
+ln -s ../../libexec/gcc/%{gcc_target_platform}/%{gcc_major}/liblto_plugin.so \
+  %{buildroot}%{_libdir}/bfd-plugins/
+
 %check
 cd obj-%{gcc_target_platform}
 
@@ -1823,7 +1828,11 @@ cp -a %{gcc_target_platform}/libstdc++-v3/src/.libs/libstdc++_nonshared%{nonshar
 %endif
 
 # run the tests.
+%ifnarch ppc ppc64 ppc64le
 make %{?_smp_mflags} -k check RUNTESTFLAGS="--target_board=unix/'{,-fstack-protector}'" || :
+%else
+make %{?_smp_mflags} -k check || :
+%endif
 ( LC_ALL=C ../contrib/test_summary -t || : ) 2>&1 | sed -n '/^cat.*EOF/,/^EOF/{/^cat.*EOF/d;/^EOF/d;/^LAST_UPDATED:/d;p;}' > testresults
 rm -rf gcc/testsuite.prev
 mv gcc/testsuite{,.prev}
@@ -1981,6 +1990,7 @@ fi
 %{_prefix}/libexec/gcc/%{gcc_target_platform}/%{gcc_major}/lto1
 %{_prefix}/libexec/gcc/%{gcc_target_platform}/%{gcc_major}/lto-wrapper
 %{_prefix}/libexec/gcc/%{gcc_target_platform}/%{gcc_major}/liblto_plugin.so*
+%{_libdir}/bfd-plugins/liblto_plugin.so
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/rpmver
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/include/stddef.h
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/include/stdarg.h
@@ -2597,6 +2607,45 @@ fi
  %endif
 
 %changelog
+* Mon Nov 16 2020 Marek Polacek <polacek@redhat.com> 10.2.1-8.1
+- apply fix for -flto=auto with missing make (#1896093, PR lto/97524)
+
+* Thu Nov 12 2020 Marek Polacek <polacek@redhat.com> 10.2.1-8
+- update from Fedora gcc 10.2.1-8 (#1878887)
+- emit DW_AT_declaration on declaration-only DIEs (#1897272, PR debug/97060)
+- add BuildRequires: make and Requires: make, the latter for -flto reasons
+
+* Tue Nov 03 2020 Marek Polacek <polacek@redhat.com> 10.2.1-7.1
+- adjust some libstdc++_nonshared.a symbol
+
+* Tue Nov 03 2020 Marek Polacek <polacek@redhat.com> 10.2.1-7
+- update from Fedora gcc 10.2.1-7 (#1878887)
+
+* Mon Aug 17 2020 Marek Polacek <polacek@redhat.com> 10.2.1-2.1
+- re-apply Fortran patches
+
+* Tue Aug  4 2020 Marek Polacek <polacek@redhat.com> 10.2.1-2
+- update from Fedora gcc 10.2.1-2
+- emit debug info for C/C++ external function declarations used in the TU
+  (PR debug/96383)
+- discard SHN_UNDEF global symbols from LTO debuginfo (PR lto/96385)
+- strip also -flto=auto from optflags
+
+* Sun Aug  2 2020 Marek Polacek <polacek@redhat.com> 10.2.1-1.2
+- avoid stack overflow in std::vector (PR libstdc++/94540, #1859670)
+- adjust some libstdc++_nonshared.a symbols
+- apply gcc10-libgfortran-compat-2.patch
+
+* Fri Jul 31 2020 Marek Polacek <polacek@redhat.com> 10.2.1-1.1
+- hide various symbols in libstdc++_nonshared.a
+
+* Mon Jul 27 2020 Marek Polacek <polacek@redhat.com> 10.2.1-1
+- GCC 10.2 release
+- add symlink to liblto_plugin.so in /usr/lib/bfd-plugins
+- disable -flto in %%{optflags}, lto bootstrap will be enabled the GCC way
+  later
+- require MPFR Library version 3.1.0 (or later)
+
 * Mon Jun 15 2020 Marek Polacek <polacek@redhat.com> 10.1.1-1.1
 - correct instructions for creation of newlib tarball, filter out sun-rpc
   licensed code that is never used during the package build

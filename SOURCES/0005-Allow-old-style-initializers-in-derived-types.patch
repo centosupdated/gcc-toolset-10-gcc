@@ -1,7 +1,7 @@
-From 772fea9acdac79164f3496f54ef4f63dd2562a0c Mon Sep 17 00:00:00 2001
-From: Jim MacArthur <jim.macarthur@codethink.co.uk>
-Date: Thu, 4 Feb 2016 16:00:30 +0000
-Subject: [PATCH 09/16] Allow old-style initializers in derived types
+From 3a023e34ad6f2aca23079f9306ab6a56c7448896 Mon Sep 17 00:00:00 2001
+From: Mark Eggleston <markeggleston@gcc.gnu.org>
+Date: Mon, 3 Feb 2020 09:18:37 +0000
+Subject: [PATCH 05/10] Allow old-style initializers in derived types
 
 This allows simple declarations in derived types and structures, such as:
     LOGICAL*1      NIL      /0/
@@ -21,10 +21,10 @@ Use -fdec-old-init to enable. Also enabled by -fdec.
  create mode 100644 gcc/testsuite/gfortran.dg/dec_derived_types_initialised_old_style_3.f
 
 diff --git a/gcc/fortran/decl.c b/gcc/fortran/decl.c
-index 66f1094aa3d..cdf161a7efa 100644
+index 36326f77569..72194bda4a8 100644
 --- a/gcc/fortran/decl.c
 +++ b/gcc/fortran/decl.c
-@@ -2739,12 +2739,29 @@ variable_decl (int elem)
+@@ -2813,12 +2813,29 @@ variable_decl (int elem)
           but not components of derived types.  */
        else if (gfc_current_state () == COMP_DERIVED)
  	{
@@ -60,10 +60,10 @@ index 66f1094aa3d..cdf161a7efa 100644
           expression and let the rest of this function apply the initializer
           as usual.  */
 diff --git a/gcc/fortran/lang.opt b/gcc/fortran/lang.opt
-index 772cf5e81f1..610d91b6cfd 100644
+index 0fea012b7b6..7c53be28a20 100644
 --- a/gcc/fortran/lang.opt
 +++ b/gcc/fortran/lang.opt
-@@ -478,6 +478,10 @@ fdec-non-integer-index
+@@ -489,6 +489,10 @@ fdec-non-integer-index
  Fortran Var(flag_dec_non_integer_index)
  Enable support for non-integer substring indexes.
  
@@ -75,12 +75,12 @@ index 772cf5e81f1..610d91b6cfd 100644
  Fortran Var(flag_dec_structure)
  Enable support for DEC STRUCTURE/RECORD.
 diff --git a/gcc/fortran/options.c b/gcc/fortran/options.c
-index e0ef03e6cc5..0aa16825980 100644
+index 8c79a0bd122..c1c7f0bb671 100644
 --- a/gcc/fortran/options.c
 +++ b/gcc/fortran/options.c
-@@ -80,6 +80,7 @@ set_dec_flags (int value)
-   SET_BITFLAG (flag_dec_comparisons, value, value);
-   SET_BITFLAG (flag_dec_blank_format_item, value, value);
+@@ -79,6 +79,7 @@ set_dec_flags (int value)
+   SET_BITFLAG (flag_dec_char_conversions, value, value);
+   SET_BITFLAG (flag_dec_duplicates, value, value);
    SET_BITFLAG (flag_dec_non_integer_index, value, value);
 +  SET_BITFLAG (flag_dec_old_init, value, value);
  }

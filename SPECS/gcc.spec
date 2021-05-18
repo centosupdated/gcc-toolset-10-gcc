@@ -2,13 +2,13 @@
 %{?scl:%global __strip %%{_scl_root}/usr/bin/strip}
 %{?scl:%global __objdump %%{_scl_root}/usr/bin/objdump}
 %{?scl:%scl_package gcc}
-%global DATE 20200804
-%global gitrev 08d83635c2ab388f6139db6965e600b296ad85e6
+%global DATE 20201112
+%global gitrev 86495efb7a403b1ee3419fb3b3b1aaf26345ada5
 %global gcc_version 10.2.1
 %global gcc_major 10
 # Note, gcc_release must be integer, if you want to add suffixes to
 # %%{release}, append them after %%{gcc_release} on Release: line.
-%global gcc_release 2
+%global gcc_release 8
 %global nvptx_tools_gitrev 5f6f343a302d620b0868edab376c00b15741e39e
 %global newlib_cygwin_gitrev 50e2a63b04bdd018484605fbb954fd1bd5147fa0
 %global mpc_version 0.8.1
@@ -123,7 +123,7 @@
 Summary: GCC version 10
 Name: %{?scl_prefix}gcc
 Version: %{gcc_version}
-Release: %{gcc_release}%{?dist}
+Release: %{gcc_release}.2%{?dist}
 # libgcc, libgfortran, libgomp, libstdc++ and crtstuff have
 # GCC Runtime Exception.
 License: GPLv3+ and GPLv3+ with exceptions and GPLv2+ with exceptions and LGPLv2+ and BSD
@@ -172,19 +172,14 @@ BuildRequires: glibc-static
 %if 0%{?scl:1}
 BuildRequires: %{?scl_prefix}binutils >= 2.31
 # For testing
-%if 0%{?rhel} >= 6
-# FIXME gcc-toolset-10-gdb isn't yet in the buildroot.
-BuildRequires: gdb
-%else
 BuildRequires: %{?scl_prefix}gdb >= 7.4.50
-%endif
 %endif
 BuildRequires: zlib-devel, gettext, dejagnu, bison, flex, sharutils
 BuildRequires: texinfo, texinfo-tex, /usr/bin/pod2man
 #BuildRequires: systemtap-sdt-devel >= 1.3
 #BuildRequires: gmp-devel >= 4.1.2-8, mpfr-devel >= 2.2.1, libmpc-devel >= 0.8.1
 #BuildRequires: python3-devel, /usr/bin/python
-BuildRequires: gcc, gcc-c++
+BuildRequires: gcc, gcc-c++, make
 # For VTA guality testing
 BuildRequires: gdb
 # Make sure pthread.h doesn't contain __thread tokens
@@ -235,9 +230,9 @@ Requires: glibc-devel >= 2.2.90-12
 # Make sure glibc supports TFmode long double
 Requires: glibc >= 2.3.90-35
 %endif
-BuildRequires: gmp-devel >= 4.1.2-8
-BuildRequires: mpfr-devel >= 3.1.0
 %if 0%{?rhel} >= 7
+BuildRequires: gmp-devel >= 4.3.2
+BuildRequires: mpfr-devel >= 3.1.0
 BuildRequires: libmpc-devel >= 0.8.1
 %endif
 %if %{build_libstdcxx_docs}
@@ -250,6 +245,8 @@ BuildRequires: dblatex, texlive-collection-latex, docbook5-style-xsl
 %endif
 Requires: libgcc >= 4.1.2-43
 Requires: libgomp >= 4.4.4-13
+# lto-wrapper invokes make
+Requires: make
 %{?scl:Requires:%scl_runtime}
 AutoReq: true
 Provides: bundled(libiberty)
@@ -310,29 +307,24 @@ Patch10: gcc10-rh1574936.patch
 Patch11: gcc10-d-shared-libphobos.patch
 Patch12: gcc10-pr94540.patch
 Patch13: gcc10-pr96383.patch
-Patch14: gcc10-pr96385.patch
+Patch14: gcc10-pr97060.patch
+Patch15: gcc10-pr97524.patch
 
 Patch1000: gcc10-libstdc++-compat.patch
 Patch1002: gcc10-isl-dl2.patch
 Patch1003: gcc10-libgfortran-compat.patch
 Patch1004: gcc10-libgfortran-compat-2.patch
 
-Patch3001: 0001-Default-widths-for-i-f-and-g-format-specifiers-in-fo.patch
-Patch3002: 0002-Allow-duplicate-declarations.patch
-Patch3003: 0003-Convert-LOGICAL-to-INTEGER-for-arithmetic-ops-and-vi.patch
-Patch3004: 0004-Allow-CHARACTER-literals-in-assignments-and-data-sta.patch
-Patch3005: 0005-dec-comparisons.patch
-Patch3006: 0006-Allow-blank-format-items-in-format-strings.patch
-Patch3007: 0007-Allow-more-than-one-character-as-argument-to-ICHAR.patch
-Patch3008: 0008-Allow-non-integer-substring-indexes.patch
-Patch3009: 0009-Allow-old-style-initializers-in-derived-types.patch
-Patch3010: 0010-Allow-string-length-and-kind-to-be-specified-on-a-pe.patch
-Patch3011: 0011-Allow-non-logical-expressions-in-IF-statements.patch
-Patch3012: 0012-Support-type-promotion-in-calls-to-intrinsics.patch
-Patch3013: 0013-Add-the-SEQUENCE-attribute-by-default-if-it-s-not-pr.patch
-Patch3014: 0014-Fill-in-missing-array-dimensions-using-the-lower-bou.patch
-Patch3015: 0015-Allow-automatics-in-equivalence.patch
-Patch3016: 0016-Suppress-warning-with-Wno-overwrite-recursive.patch
+Patch3001: 0001-Allow-duplicate-declarations.patch
+Patch3002: 0002-Convert-LOGICAL-to-INTEGER-for-arithmetic-ops-and-vi.patch
+Patch3003: 0003-Allow-more-than-one-character-as-argument-to-ICHAR.patch
+Patch3004: 0004-Allow-non-integer-substring-indexes.patch
+Patch3005: 0005-Allow-old-style-initializers-in-derived-types.patch
+Patch3006: 0006-Allow-string-length-and-kind-to-be-specified-on-a-pe.patch
+Patch3007: 0007-Allow-non-logical-expressions-in-IF-statements.patch
+Patch3008: 0008-Support-type-promotion-in-calls-to-intrinsics.patch
+Patch3009: 0009-Add-the-SEQUENCE-attribute-by-default-if-it-s-not.patch
+Patch3010: 0010-Fill-in-missing-array-dimensions-using-the-lower-bou.patch
 
 %if 0%{?rhel} > 7
 %global nonsharedver 80
@@ -525,9 +517,9 @@ GNU Transactional Memory library.
 %package plugin-devel
 Summary: Support for compiling GCC plugins
 Requires: %{?scl_prefix}gcc%{!?scl:10} = %{version}-%{release}
-Requires: gmp-devel >= 4.1.2-8
-Requires: mpfr-devel >= 3.1.0
 %if 0%{?rhel} >= 7
+Requires: gmp-devel >= 4.3.2
+Requires: mpfr-devel >= 3.1.0
 Requires: libmpc-devel >= 0.8.1
 %endif
 
@@ -566,8 +558,12 @@ which is used for -fsanitize=address instrumented programs.
 
 %package -n %{?scl_prefix}libasan-devel
 Summary: The Address Sanitizer static library
+%if 0%{?rhel} > 8
 Requires: libasan%{_isa} >= 8.3.1
-Obsoletes: libasan5
+%else
+Requires: libasan6%{_isa} >= 10.2.1
+%endif
+Obsoletes: libasan5 <= 8.3.1
 
 %description -n %{?scl_prefix}libasan-devel
 This package contains Address Sanitizer static runtime library.
@@ -601,7 +597,7 @@ which is used for -fsanitize=undefined instrumented programs.
 Summary: The Undefined Behavior Sanitizer static library
 %if 0%{?rhel} > 7
 Requires: libubsan%{_isa} >= 8.3.1
-Obsoletes: libubsan1
+Obsoletes: libubsan1 <= 8.3.1
 %else
 Requires: libubsan1%{_isa} >= 8.3.1
 %endif
@@ -662,7 +658,8 @@ to NVidia PTX capable devices if available.
 %patch11 -p0 -b .d-shared-libphobos~
 %patch12 -p0 -b .pr94540~
 %patch13 -p0 -b .pr96383~
-%patch14 -p0 -b .pr96385~
+%patch14 -p0 -b .pr97060~
+%patch15 -p0 -b .pr97524~
 
 %patch1000 -p0 -b .libstdc++-compat~
 %if %{build_isl}
@@ -671,7 +668,6 @@ to NVidia PTX capable devices if available.
 %patch1003 -p0 -b .libgfortran-compat~
 %patch1004 -p0 -b .libgfortran-compat-2~
 
-%if 0
 %patch3001 -p1 -b .fortran01~
 %patch3002 -p1 -b .fortran02~
 %patch3003 -p1 -b .fortran03~
@@ -682,13 +678,6 @@ to NVidia PTX capable devices if available.
 %patch3008 -p1 -b .fortran08~
 %patch3009 -p1 -b .fortran09~
 %patch3010 -p1 -b .fortran10~
-%patch3011 -p1 -b .fortran11~
-%patch3012 -p1 -b .fortran12~
-%patch3013 -p1 -b .fortran13~
-%patch3014 -p1 -b .fortran14~
-%patch3015 -p1 -b .fortran15~
-%patch3016 -p1 -b .fortran16~
-%endif
 
 echo 'Red Hat %{version}-%{gcc_release}' > gcc/DEV-PHASE
 
@@ -1303,6 +1292,23 @@ GROUP ( /lib/libgcc_s.so.1 libgcc.a )' > $FULLPATH/32/libgcc_s.so
 mv -f %{buildroot}%{_prefix}/%{_lib}/libgomp.spec $FULLPATH/
 cp -a %{gcc_target_platform}/libstdc++-v3/src/.libs/libstdc++_nonshared%{nonsharedver}.a \
   $FULLLPATH/libstdc++_nonshared.a
+cp -a %{gcc_target_platform}/libgfortran/.libs/libgfortran_nonshared80.a \
+  $FULLLPATH/libgfortran_nonshared.a
+
+%if 0%{?rhel} <= 7
+# Build libgomp_nonshared.a with the system RHEL 7 compiler.  Use -O2 to
+# get tailcalls.
+gcc %{SOURCE4} -O2 -c
+ar rcs libgomp_nonshared.a libgomp_nonshared.o
+cp -a libgomp_nonshared.a $FULLLPATH
+%ifarch x86_64
+# Only need this for -m32 on x86_64.  devtoolset-N-gcc isn't multilib,
+# and we don't have a devtoolset-N-libgomp-devel subpackage.
+gcc %{SOURCE4} -O2 -c -m32 -o libgomp_nonshared32.o
+ar rcs libgomp_nonshared32.a libgomp_nonshared32.o
+cp -a libgomp_nonshared32.a $FULLLPATH/32/libgomp_nonshared.a
+%endif
+%endif
 
 rm -f $FULLEPATH/libgccjit.so
 mkdir -p %{buildroot}%{_prefix}/%{_lib}/
@@ -1317,9 +1323,18 @@ gzip -9 %{buildroot}/%{_infodir}/libgccjit.info
 
 
 pushd $FULLPATH
+%if 0%{?rhel} <= 7
+echo '/* GNU ld script
+   Use the shared library, but some functions are only in
+   the static library, so try that secondarily.  */
+%{oformat}
+INPUT ( %{?scl:%{_root_prefix}}%{!?scl:%{_prefix}}/%{_lib}/libgomp.so.1 -lgomp_nonshared )' > libgomp.so
+%else
 echo '/* GNU ld script */
 %{oformat}
 INPUT ( %{?scl:%{_root_prefix}}%{!?scl:%{_prefix}}/%{_lib}/libgomp.so.1 )' > libgomp.so
+%endif
+
 %if 0%{?rhel} <= 8
 echo '/* GNU ld script
    Use the shared library, but some functions are only in
@@ -1335,7 +1350,7 @@ echo '/* GNU ld script
    Use the shared library, but some functions are only in
    the static library, so try that secondarily.  */
 %{oformat}
-INPUT ( %{?scl:%{_root_prefix}}%{!?scl:%{_prefix}}/%{_lib}/libgfortran.so.5 )' > libgfortran.so
+INPUT ( %{?scl:%{_root_prefix}}%{!?scl:%{_prefix}}/%{_lib}/libgfortran.so.5 -lgfortran_nonshared )' > libgfortran.so
 %if %{build_libquadmath}
 rm -f libquadmath.so
 echo '/* GNU ld script */
@@ -1435,7 +1450,7 @@ echo '/* GNU ld script
    Use the shared library, but some functions are only in
    the static library, so try that secondarily.  */
 %{oformat2}
-INPUT ( %{?scl:%{_root_prefix}}%{!?scl:%{_prefix}}/lib64/libgfortran.so.5 )' > 64/libgfortran.so
+INPUT ( %{?scl:%{_root_prefix}}%{!?scl:%{_prefix}}/lib64/libgfortran.so.5 -lgfortran_nonshared )' > 64/libgfortran.so
 echo '/* GNU ld script */
 %{oformat2}
 INPUT ( %{?scl:%{_root_prefix}}%{!?scl:%{_prefix}}/lib64/libgomp.so.1 )' > 64/libgomp.so
@@ -1535,10 +1550,20 @@ echo '/* GNU ld script
    Use the shared library, but some functions are only in
    the static library, so try that secondarily.  */
 %{oformat2}
-INPUT ( %{?scl:%{_root_prefix}}%{!?scl:%{_prefix}}/lib/libgfortran.so.5 )' > 32/libgfortran.so
+INPUT ( %{?scl:%{_root_prefix}}%{!?scl:%{_prefix}}/lib/libgfortran.so.5 -lgfortran_nonshared )' > 32/libgfortran.so
+
+%if 0%{?rhel} <= 7
+echo '/* GNU ld script
+   Use the shared library, but some functions are only in
+   the static library, so try that secondarily.  */
+%{oformat2}
+INPUT ( %{?scl:%{_root_prefix}}%{!?scl:%{_prefix}}/lib/libgomp.so.1 -lgomp_nonshared )' > 32/libgomp.so
+%else
 echo '/* GNU ld script */
 %{oformat2}
 INPUT ( %{?scl:%{_root_prefix}}%{!?scl:%{_prefix}}/lib/libgomp.so.1 )' > 32/libgomp.so
+%endif
+
 echo '/* GNU ld script */
 %{oformat2}
 INPUT ( %{_prefix}/lib/libgccjit.so.0 )' > 32/libgccjit.so
@@ -1596,6 +1621,11 @@ ln -sf lib64/libstdc++fs.a libstdc++fs.a
 ln -sf ../lib32/libstdc++_nonshared.a 32/libstdc++_nonshared.a
 ln -sf lib64/libstdc++_nonshared.a libstdc++_nonshared.a
 %endif
+%if 0%{?rhel} <= 8
+ln -sf ../lib32/libgfortran_nonshared.a 32/libgfortran_nonshared.a
+ln -sf lib64/libgfortran_nonshared.a libgfortran_nonshared.a
+ln -sf lib64/libgomp_nonshared.a libgomp_nonshared.a
+%endif
 %if %{build_libquadmath}
 ln -sf ../lib32/libquadmath.a 32/libquadmath.a
 ln -sf lib64/libquadmath.a libquadmath.a
@@ -1624,6 +1654,9 @@ ln -sf ../../../%{multilib_32_arch}-%{_vendor}-%{_target_os}%{?_gnu}/%{gcc_major
 ln -sf ../../../%{multilib_32_arch}-%{_vendor}-%{_target_os}%{?_gnu}/%{gcc_major}/libstdc++fs.a 32/libstdc++fs.a
 %if 0%{?rhel} <= 8
 ln -sf ../../../%{multilib_32_arch}-%{_vendor}-%{_target_os}%{?_gnu}/%{gcc_major}/libstdc++_nonshared.a 32/libstdc++_nonshared.a
+%endif
+%if 0%{?rhel} <= 8
+ln -sf ../../../%{multilib_32_arch}-%{_vendor}-%{_target_os}%{?_gnu}/%{gcc_major}/libgfortran_nonshared.a 32/libgfortran_nonshared.a
 %endif
 %if %{build_libquadmath}
 ln -sf ../../../%{multilib_32_arch}-%{_vendor}-%{_target_os}%{?_gnu}/%{gcc_major}/libquadmath.a 32/libquadmath.a
@@ -1661,6 +1694,8 @@ for f in `find $adirs -maxdepth 1 -a \
 		    -o -name liblsan.a \
 		    -o -name libcc1.a \
 		    -o -name libstdc++_nonshared.a \
+		    -o -name libgomp_nonshared.a \
+		    -o -name libgfortran_nonshared.a \
 		    -o -name libsupc++.a \
 		    -o -name libstdc++.a -o -name libcaf_single.a \
 		    -o -name libstdc++fs.a \) -a -type f`; do
@@ -1809,7 +1844,6 @@ chmod 755 %{buildroot}%{_prefix}/bin/%{multilib_32_arch}-%{_vendor}-%{_target_os
 %endif
 
 # Help plugins find out nvra.
-# ??? Fedora uses _arch
 echo gcc-%{version}-%{release}.%{arch} > $FULLPATH/rpmver
 
 # Add symlink to lto plugin in the binutils plugin directory.
@@ -2181,6 +2215,11 @@ fi
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/libgomp.spec
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/libgomp.a
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/libgomp.so
+%if 0%{?rhel} <= 7
+%ifnarch ppc
+%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/libgomp_nonshared.a
+%endif
+%endif
 %if %{build_libitm}
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/libitm.spec
 %endif
@@ -2237,6 +2276,20 @@ fi
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/32/libgcc_s.so
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/32/libgomp.a
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/32/libgomp.so
+
+# Add libgomp_nonshared.a
+%if 0%{?rhel} <= 7
+%ifarch x86_64
+# Need it for -m32.
+%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/32/libgomp_nonshared.a
+%endif
+%ifarch ppc64
+# We've created a symlink to lib64/libgomp_nonshared.a, so add it.
+%dir %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/lib64
+%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/lib64/libgomp_nonshared.a
+%endif
+%endif
+
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/32/libgccjit.so
 %if %{build_libquadmath}
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/32/libquadmath.a
@@ -2402,6 +2455,7 @@ fi
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/libcaf_single.a
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/libgfortran.a
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/libgfortran.so
+%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/libgfortran_nonshared.a
 %ifarch sparcv9 ppc
 %dir %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/64
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/64/libcaf_single.a
@@ -2414,7 +2468,12 @@ fi
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/32/libcaf_single.a
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/32/libgfortran.a
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/32/libgfortran.so
+%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/32/libgfortran_nonshared.a
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/32/finclude
+%endif
+%ifarch ppc64
+%dir %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/lib64
+%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/lib64/libgfortran_nonshared.a
 %endif
 %doc rpm.doc/gfortran/*
 
@@ -2437,6 +2496,11 @@ fi
 %ifnarch sparcv9 sparc64 ppc ppc64 ppc64p7
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/libquadmath.a
 %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/libquadmath.so
+%endif
+%dir %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}
+%ifarch %{ix86}
+# Need it for -m32.
+%{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}/libgfortran_nonshared.a
 %endif
 %doc rpm.doc/libquadmath/ChangeLog*
 %endif
@@ -2617,6 +2681,27 @@ fi
  %endif
 
 %changelog
+* Tue Mar 16 2021 Marek Polacek <polacek@redhat.com> 10.2.1-8.2
+- actually use libgfortran_nonshared.a (#1929375)
+- have libasan-devel require libasan6 (#1939638)
+
+* Mon Nov 16 2020 Marek Polacek <polacek@redhat.com> 10.2.1-8.1
+- apply fix for -flto=auto with missing make (#1896093, PR lto/97524)
+
+* Thu Nov 12 2020 Marek Polacek <polacek@redhat.com> 10.2.1-8
+- update from Fedora gcc 10.2.1-8 (#1878887)
+- emit DW_AT_declaration on declaration-only DIEs (#1897272, PR debug/97060)
+- add BuildRequires: make and Requires: make, the latter for -flto reasons
+
+* Tue Nov 03 2020 Marek Polacek <polacek@redhat.com> 10.2.1-7.1
+- adjust some libstdc++_nonshared.a symbol
+
+* Tue Nov 03 2020 Marek Polacek <polacek@redhat.com> 10.2.1-7
+- update from Fedora gcc 10.2.1-7 (#1878887)
+
+* Mon Aug 17 2020 Marek Polacek <polacek@redhat.com> 10.2.1-2.1
+- re-apply Fortran patches
+
 * Tue Aug  4 2020 Marek Polacek <polacek@redhat.com> 10.2.1-2
 - update from Fedora gcc 10.2.1-2
 - emit debug info for C/C++ external function declarations used in the TU

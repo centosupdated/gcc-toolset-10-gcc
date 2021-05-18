@@ -1,7 +1,7 @@
-From 08e63b85674f146b5f242906d7d5f063b2abd31c Mon Sep 17 00:00:00 2001
-From: Jim MacArthur <jim.macarthur@codethink.co.uk>
-Date: Wed, 7 Oct 2015 17:04:06 -0400
-Subject: [PATCH 10/16] Allow string length and kind to be specified on a per
+From 7057f7dcb2b7ded072e0f628add2a0bcae517635 Mon Sep 17 00:00:00 2001
+From: Mark Eggleston <markeggleston@gcc.gnu.org>
+Date: Mon, 3 Feb 2020 09:28:01 +0000
+Subject: [PATCH 06/10] Allow string length and kind to be specified on a per 
  variable basis.
 
 This allows kind/length to be mixed with array specification in
@@ -63,10 +63,10 @@ Contributed by Mark Eggleston <mark.eggleston@codethink.com>
  create mode 100644 gcc/testsuite/gfortran.dg/dec_spec_in_variable_8.f
 
 diff --git a/gcc/fortran/decl.c b/gcc/fortran/decl.c
-index cdf161a7efa..eb26bf3bc2d 100644
+index 72194bda4a8..d2ea3e5070e 100644
 --- a/gcc/fortran/decl.c
 +++ b/gcc/fortran/decl.c
-@@ -1153,6 +1153,54 @@ syntax:
+@@ -1210,6 +1210,54 @@ syntax:
    return MATCH_ERROR;
  }
  
@@ -121,7 +121,7 @@ index cdf161a7efa..eb26bf3bc2d 100644
  
  /* Special subroutine for finding a symbol.  Check if the name is found
     in the current name space.  If not, and we're compiling a function or
-@@ -2390,6 +2438,35 @@ check_function_name (char *name)
+@@ -2437,6 +2485,35 @@ check_function_name (char *name)
  }
  
  
@@ -157,7 +157,7 @@ index cdf161a7efa..eb26bf3bc2d 100644
  /* Match a variable name with an optional initializer.  When this
     subroutine is called, a variable is expected to be parsed next.
     Depending on what is happening at the moment, updates either the
-@@ -2400,7 +2477,7 @@ variable_decl (int elem)
+@@ -2447,7 +2524,7 @@ variable_decl (int elem)
  {
    char name[GFC_MAX_SYMBOL_LEN + 1];
    static unsigned int fill_id = 0;
@@ -166,13 +166,14 @@ index cdf161a7efa..eb26bf3bc2d 100644
    gfc_array_spec *as;
    gfc_array_spec *cp_as; /* Extra copy for Cray Pointees.  */
    gfc_charlen *cl;
-@@ -2409,10 +2486,14 @@ variable_decl (int elem)
+@@ -2456,11 +2533,15 @@ variable_decl (int elem)
    match m;
    bool t;
    gfc_symbol *sym;
 +  match cl_match;
 +  match kind_match;
 +  int overridden_kind;
+   char c;
  
    initializer = NULL;
    as = NULL;
@@ -181,7 +182,7 @@ index cdf161a7efa..eb26bf3bc2d 100644
  
    /* When we get here, we've just matched a list of attributes and
       maybe a type and a double colon.  The next thing we expect to see
-@@ -2461,6 +2542,28 @@ variable_decl (int elem)
+@@ -2513,6 +2594,28 @@ variable_decl (int elem)
  
    var_locus = gfc_current_locus;
  
@@ -210,7 +211,7 @@ index cdf161a7efa..eb26bf3bc2d 100644
    /* Now we could see the optional array spec. or character length.  */
    m = gfc_match_array_spec (&as, true, true);
    if (m == MATCH_ERROR)
-@@ -2579,40 +2682,12 @@ variable_decl (int elem)
+@@ -2653,40 +2756,12 @@ variable_decl (int elem)
  	}
      }
  
@@ -256,7 +257,7 @@ index cdf161a7efa..eb26bf3bc2d 100644
      }
  
    /* The dummy arguments and result of the abreviated form of MODULE
-@@ -2714,6 +2789,19 @@ variable_decl (int elem)
+@@ -2788,6 +2863,19 @@ variable_decl (int elem)
        goto cleanup;
      }
  
@@ -277,10 +278,10 @@ index cdf161a7efa..eb26bf3bc2d 100644
      {
        m = MATCH_ERROR;
 diff --git a/gcc/fortran/lang.opt b/gcc/fortran/lang.opt
-index 610d91b6cfd..38d31e620bf 100644
+index 7c53be28a20..b378f467e2f 100644
 --- a/gcc/fortran/lang.opt
 +++ b/gcc/fortran/lang.opt
-@@ -478,6 +478,10 @@ fdec-non-integer-index
+@@ -489,6 +489,10 @@ fdec-non-integer-index
  Fortran Var(flag_dec_non_integer_index)
  Enable support for non-integer substring indexes.
  
@@ -292,11 +293,11 @@ index 610d91b6cfd..38d31e620bf 100644
  Fortran Var(flag_dec_old_init)
  Enable support for old style initializers in derived types.
 diff --git a/gcc/fortran/options.c b/gcc/fortran/options.c
-index 0aa16825980..720fd25b570 100644
+index c1c7f0bb671..fac23e83d70 100644
 --- a/gcc/fortran/options.c
 +++ b/gcc/fortran/options.c
-@@ -81,6 +81,7 @@ set_dec_flags (int value)
-   SET_BITFLAG (flag_dec_blank_format_item, value, value);
+@@ -80,6 +80,7 @@ set_dec_flags (int value)
+   SET_BITFLAG (flag_dec_duplicates, value, value);
    SET_BITFLAG (flag_dec_non_integer_index, value, value);
    SET_BITFLAG (flag_dec_old_init, value, value);
 +  SET_BITFLAG (flag_dec_override_kind, value, value);

@@ -2,13 +2,13 @@
 %{?scl:%global __strip %%{_scl_root}/usr/bin/strip}
 %{?scl:%global __objdump %%{_scl_root}/usr/bin/objdump}
 %{?scl:%scl_package gcc}
-%global DATE 20201112
-%global gitrev 86495efb7a403b1ee3419fb3b3b1aaf26345ada5
-%global gcc_version 10.2.1
+%global DATE 20210422
+%global gitrev dc5e381a715a658cfcc08ba3cbaa6bc53adc596f
+%global gcc_version 10.3.1
 %global gcc_major 10
 # Note, gcc_release must be integer, if you want to add suffixes to
 # %%{release}, append them after %%{gcc_release} on Release: line.
-%global gcc_release 8
+%global gcc_release 1
 %global nvptx_tools_gitrev 5f6f343a302d620b0868edab376c00b15741e39e
 %global newlib_cygwin_gitrev 50e2a63b04bdd018484605fbb954fd1bd5147fa0
 %global mpc_version 0.8.1
@@ -165,6 +165,7 @@ URL: http://gcc.gnu.org
 # Need binutils which support -plugin
 # Need binutils which support .loc view >= 2.30
 # Need binutils which support --generate-missing-build-notes=yes >= 2.31
+BuildRequires: procps-ng
 BuildRequires: binutils >= 2.19.51.0.14-33
 # While gcc doesn't include statically linked binaries, during testing
 # -static is used several times.
@@ -305,10 +306,13 @@ Patch8: gcc10-foffload-default.patch
 Patch9: gcc10-Wno-format-security.patch
 Patch10: gcc10-rh1574936.patch
 Patch11: gcc10-d-shared-libphobos.patch
-Patch12: gcc10-pr94540.patch
-Patch13: gcc10-pr96383.patch
-Patch14: gcc10-pr97060.patch
-Patch15: gcc10-pr97524.patch
+Patch12: gcc10-pr96383.patch
+Patch13: gcc10-pr96939.patch
+Patch14: gcc10-pr96939-2.patch
+Patch15: gcc10-pr96939-3.patch
+Patch16: gcc10-pr94540.patch
+Patch17: gcc10-pr97524.patch
+Patch18: gcc10-add-Wbidirectional.patch
 
 Patch1000: gcc10-libstdc++-compat.patch
 Patch1002: gcc10-isl-dl2.patch
@@ -656,10 +660,13 @@ to NVidia PTX capable devices if available.
 %patch10 -p0 -b .rh1574936~
 %endif
 %patch11 -p0 -b .d-shared-libphobos~
-%patch12 -p0 -b .pr94540~
-%patch13 -p0 -b .pr96383~
-%patch14 -p0 -b .pr97060~
-%patch15 -p0 -b .pr97524~
+%patch12 -p0 -b .pr96383~
+%patch13 -p0 -b .pr96939~
+%patch14 -p0 -b .pr96939-2~
+%patch15 -p0 -b .pr96939-3~
+%patch16 -p0 -b .pr94540~
+%patch17 -p0 -b .pr97524~
+%patch18 -p1 -b .bidi~
 
 %patch1000 -p0 -b .libstdc++-compat~
 %if %{build_isl}
@@ -678,6 +685,8 @@ to NVidia PTX capable devices if available.
 %patch3008 -p1 -b .fortran08~
 %patch3009 -p1 -b .fortran09~
 %patch3010 -p1 -b .fortran10~
+
+find gcc/testsuite -name \*.pr96939~ | xargs rm -f
 
 echo 'Red Hat %{version}-%{gcc_release}' > gcc/DEV-PHASE
 
@@ -717,6 +726,10 @@ rm -f libgomp/testsuite/libgomp.c/target-32.c
 rm -f libgomp/testsuite/libgomp.c/target-33.c
 rm -f libgomp/testsuite/libgomp.c/target-34.c
 rm -rf libgomp/testsuite/libgomp.oacc*
+%endif
+# This test gets stuck.
+%ifarch %{ix86}
+rm -f libstdc++-v3/testsuite/30_threads/future/members/poll.cc
 %endif
 
 %build
@@ -811,7 +824,12 @@ ln -sf libisl.so.15 libisl.so
 cd ../..
 %endif
 
+# With newer binutils we could generate dcbt 0,9,16 when building a file in
+# libbacktrace and gas doesn't grok it; with older binutils we generate
+# dcbt 0,9 instead.
+%ifnarch ppc64le
 %{?scl:PATH=%{_bindir}${PATH:+:${PATH}}}
+%endif
 
 CC=gcc
 CXX=g++
@@ -903,6 +921,7 @@ CONFIGURE_OPTS="\
 	--build=%{gcc_target_platform} --target=%{gcc_target_platform} --with-cpu=default32
 %endif
 %ifarch %{ix86} x86_64
+	--enable-cet \
 	--with-tune=generic \
 %endif
 %if 0%{?rhel} >= 7
@@ -1854,6 +1873,10 @@ ln -s ../../libexec/gcc/%{gcc_target_platform}/%{gcc_major}/liblto_plugin.so \
 %check
 cd obj-%{gcc_target_platform}
 
+%ifarch ppc ppc64 ppc64le %{ix86}
+while :; do sleep 15m; ps -ejHf; done &
+%endif
+
 %{?scl:PATH=%{_bindir}${PATH:+:${PATH}}}
 %if 0%{?rhel} <= 8
 # Test against the system libstdc++.so.6 + libstdc++_nonshared.a combo
@@ -2664,6 +2687,7 @@ fi
 %files -n %{?scl_prefix}offload-nvptx
 %{_prefix}/bin/nvptx-none-*
 %{_prefix}/bin/%{gcc_target_platform}-accel-nvptx-none-gcc
+%{_prefix}/bin/%{gcc_target_platform}-accel-nvptx-none-lto-dump
 %dir %{_prefix}/lib/gcc
 %dir %{_prefix}/lib/gcc/%{gcc_target_platform}
 %dir %{_prefix}/lib/gcc/%{gcc_target_platform}/%{gcc_major}
@@ -2681,6 +2705,19 @@ fi
  %endif
 
 %changelog
+* Fri Oct 29 2021 Marek Polacek <polacek@redhat.com> 10.3.1-1.2
+- add -Wbidirectional patch (#2016244)
+
+* Tue Sep 14 2021 Marek Polacek <polacek@redhat.com> 10.3.1-1.1
+- bump NVR for rebuild (#1995192)
+
+* Mon Apr 26 2021 Marek Polacek <polacek@redhat.com> 10.3.1-1
+- update from Fedora gcc 10.3.1-1 (#1929382)
+- drop gcc10-pr97060.patch
+- use --enable-cet
+- ship gcc-accel-nvptx-none-lto-dump
+- backport PR96939 fixes
+
 * Tue Mar 16 2021 Marek Polacek <polacek@redhat.com> 10.2.1-8.2
 - actually use libgfortran_nonshared.a (#1929375)
 - have libasan-devel require libasan6 (#1939638)

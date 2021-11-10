@@ -9840,7 +9840,7 @@
 +#endif
 --- libstdc++-v3/src/nonshared17/memory_resource.cc.jj	2020-05-27 15:11:04.996304376 +0200
 +++ libstdc++-v3/src/nonshared17/memory_resource.cc	2020-05-27 16:21:24.634581462 +0200
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,65 @@
 +// Copyright (C) 2019-2020 Free Software Foundation, Inc.
 +//
 +// This file is part of the GNU ISO C++ Library.  This library is free
@@ -9906,15 +9906,9 @@
 +#endif
 +asm (".hidden _ZNSt22__shared_mutex_pthread6unlockEv");
 +asm (".hidden _ZNSt3pmr15__pool_resource5_Pool10deallocateEPNS_15memory_resourceEPv");
-+asm (".hidden _ZNSt3pmr15__pool_resource5_Pool6vectorD1Ev");
-+asm (".hidden _ZNSt3pmr15__pool_resource5_Pool6vectorD2Ev");
-+asm (".hidden _ZNSt3pmr15__pool_resource5_PoolD1Ev");
-+asm (".hidden _ZNSt3pmr15__pool_resource5_PoolD2Ev");
-+asm (".hidden _ZNSt3pmr26synchronized_pool_resource7_TPoolsC1ERS0_RSt10lock_guardISt12shared_mutexE");
-+asm (".hidden _ZNSt3pmr26synchronized_pool_resource7_TPoolsC2ERS0_RSt10lock_guardISt12shared_mutexE");
 --- libstdc++-v3/src/nonshared17/fs_dir.cc.jj	2020-05-27 15:11:04.994304406 +0200
 +++ libstdc++-v3/src/nonshared17/fs_dir.cc	2020-05-27 16:19:06.255617202 +0200
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,92 @@
 +// Copyright (C) 2019-2020 Free Software Foundation, Inc.
 +//
 +// This file is part of the GNU ISO C++ Library.  This library is free
@@ -9951,8 +9945,6 @@
 +asm (".hidden _ZNSt10filesystem7__cxx114_Dir7advanceEbRSt10error_code");
 +asm (".hidden _ZNSt10filesystem7__cxx114_DirD1Ev");
 +asm (".hidden _ZNSt10filesystem7__cxx114_DirD2Ev");
-+asm (".hidden _ZNSt10filesystem9_Dir_baseC1EPKcbRSt10error_code");
-+asm (".hidden _ZNSt10filesystem9_Dir_baseC2EPKcbRSt10error_code");
 +asm (".hidden _ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EE4swapERS6_");
 +asm (".hidden _ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EE5resetEv");
 +asm (".hidden _ZNSt12__shared_ptrINSt10filesystem7__cxx1128recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEaSEOS6_");
@@ -10051,7 +10043,7 @@
 +#endif
 --- libstdc++-v3/src/nonshared17/cow-fs_dir.cc.jj	2020-05-27 15:11:04.993304421 +0200
 +++ libstdc++-v3/src/nonshared17/cow-fs_dir.cc	2020-05-27 16:16:29.824918505 +0200
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,96 @@
 +// Copyright (C) 2019-2020 Free Software Foundation, Inc.
 +//
 +// This file is part of the GNU ISO C++ Library.  This library is free
@@ -10088,8 +10080,6 @@
 +asm (".hidden _ZNSt10filesystem4_Dir7advanceEbRSt10error_code");
 +asm (".hidden _ZNSt10filesystem4_DirD1Ev");
 +asm (".hidden _ZNSt10filesystem4_DirD2Ev");
-+asm (".hidden _ZNSt10filesystem9_Dir_baseC1EPKcbRSt10error_code");
-+asm (".hidden _ZNSt10filesystem9_Dir_baseC2EPKcbRSt10error_code");
 +asm (".hidden _ZNSt12__shared_ptrINSt10filesystem28recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EE4swapERS5_");
 +asm (".hidden _ZNSt12__shared_ptrINSt10filesystem28recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EE5resetEv");
 +asm (".hidden _ZNSt12__shared_ptrINSt10filesystem28recursive_directory_iterator10_Dir_stackELN9__gnu_cxx12_Lock_policyE2EEaSEOS5_");
@@ -12020,8 +12010,8 @@
    lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
    lt_status=$lt_dlunknown
    cat > conftest.$ac_ext <<_LT_EOF
--#line 12062 "configure"
-+#line 12064 "configure"
+-#line 12064 "configure"
++#line 12066 "configure"
  #include "confdefs.h"
  
  #if HAVE_DLFCN_H
@@ -12029,8 +12019,8 @@
    lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
    lt_status=$lt_dlunknown
    cat > conftest.$ac_ext <<_LT_EOF
--#line 12168 "configure"
-+#line 12170 "configure"
+-#line 12170 "configure"
++#line 12172 "configure"
  #include "confdefs.h"
  
  #if HAVE_DLFCN_H
@@ -12038,8 +12028,8 @@
    # Fake what AC_TRY_COMPILE does.
  
      cat > conftest.$ac_ext << EOF
--#line 15860 "configure"
-+#line 15862 "configure"
+-#line 15862 "configure"
++#line 15864 "configure"
  int main()
  {
    typedef bool atomic_type;
@@ -12047,8 +12037,8 @@
      rm -f conftest*
  
      cat > conftest.$ac_ext << EOF
--#line 15895 "configure"
-+#line 15897 "configure"
+-#line 15897 "configure"
++#line 15899 "configure"
  int main()
  {
    typedef short atomic_type;
@@ -12056,8 +12046,8 @@
      rm -f conftest*
  
      cat > conftest.$ac_ext << EOF
--#line 15930 "configure"
-+#line 15932 "configure"
+-#line 15932 "configure"
++#line 15934 "configure"
  int main()
  {
    // NB: _Atomic_word not necessarily int.
@@ -12065,8 +12055,8 @@
      rm -f conftest*
  
      cat > conftest.$ac_ext << EOF
--#line 15966 "configure"
-+#line 15968 "configure"
+-#line 15968 "configure"
++#line 15970 "configure"
  int main()
  {
    typedef long long atomic_type;
@@ -12074,8 +12064,8 @@
    # unnecessary for this test.
  
      cat > conftest.$ac_ext << EOF
--#line 16119 "configure"
-+#line 16121 "configure"
+-#line 16121 "configure"
++#line 16123 "configure"
  int main()
  {
    _Decimal32 d1;
@@ -12083,8 +12073,8 @@
    # unnecessary for this test.
  
      cat > conftest.$ac_ext << EOF
--#line 16161 "configure"
-+#line 16163 "configure"
+-#line 16163 "configure"
++#line 16165 "configure"
  template<typename T1, typename T2>
    struct same
    { typedef T2 type; };
@@ -12092,8 +12082,8 @@
      rm -f conftest*
  
      cat > conftest.$ac_ext << EOF
--#line 16195 "configure"
-+#line 16197 "configure"
+-#line 16197 "configure"
++#line 16199 "configure"
  template<typename T1, typename T2>
    struct same
    { typedef T2 type; };

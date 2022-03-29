@@ -1,5 +1,5 @@
 SOURCES/doxygen-1.8.0.src.tar.gz
-SOURCES/gcc-10.2.1-20201112.tar.xz
+SOURCES/gcc-10.3.1-20210422.tar.xz
 SOURCES/isl-0.16.1.tar.bz2
 SOURCES/mpc-0.8.1.tar.gz
 SOURCES/newlib-cygwin-50e2a63b04bdd018484605fbb954fd1bd5147fa0.tar.xz
